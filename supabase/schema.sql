@@ -88,3 +88,13 @@ drop policy if exists "read own assessments" on public.assessments;
 create policy "read own assessments" on public.assessments
   for select using (auth.uid() = user_id);
 -- As with the other tables, only the server (service role) writes.
+
+-- ---------------------------------------------------------------------------
+-- Data API access (Nov 2026). New Supabase projects may not grant API access to
+-- new tables by default, so grant it explicitly. Row level security above still
+-- limits signed-in users to their own rows; only the server key can write.
+-- ---------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.profiles, public.plan_history, public.assessments to authenticated;
+grant all on public.profiles, public.runs, public.plan_history, public.assessments to service_role;
+grant usage, select on all sequences in schema public to service_role;
