@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATAR Actuary</title>
+<meta name="description" content="Set an ATAR goal, enter your subjects and marks, and see your chance of getting there and where your study hours count most. Built on UAC's NSW scaling data.">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="word" href="atar-actuary.html" aria-label="ATAR Actuary">
+      <img class="logo logo-light" src="img/stepwise-icon.png" alt="" width="42" height="33"><img class="logo logo-dark" src="img/stepwise-icon-dark.png" alt="" width="42" height="33">
+      ATAR Actuary
+    </a>
+    <nav aria-label="Main">
+      <a href="#pricing">Pricing</a>
+      <a class="mid" href="index.html">Stepwise Tutoring</a>
+      <a class="wide" href="https://www.instagram.com/stepwise.tutoring/" rel="noopener">@stepwise.tutoring</a>
+    </nav>
+    <div class="acct" id="acct"><button class="btn line small" type="button" data-signin>Sign in</button></div>
+  </div>
+</header>
+
+<main>
+  <section class="ask wrap" aria-labelledby="q">
+    <h1 id="q">What ATAR are you aiming for?</h1>
+    <div class="goalbox">
+      <label for="goal">Your goal</label>
+      <input class="goal" id="goal" type="number" inputmode="decimal" min="30" max="99.95" step="0.05" value="95.00">
+    </div>
+    <p>Add your subjects and your latest marks or school ranks. You'll see your chance of reaching the goal, and which subjects your next study hours are worth the most in.</p>
+  </section>
+
+  <section class="answer wrap" aria-live="polite">
+    <div class="headline">
+      <p class="note" id="exampleNote">Example student. Run your own plan below.</p>
+      <span class="k">Chance of <span class="mono" id="goalEcho">95.00</span> or more</span>
+      <span class="huge mono" id="pct">–</span>
+      <p class="range" id="range"></p>
+      <div class="share-row" id="shareRow" hidden>
+        <button class="btn line small" type="button" id="shareBtn">Share my result</button>
+        <button class="btn line small" type="button" id="reportBtn" hidden>Parent report</button>
+      </div>
+    </div>
+    <figure class="dist">
+      <svg id="dist" viewBox="0 0 720 230" role="img" aria-label="Spread of simulated ATARs"></svg>
+      <figcaption>Each bar is the share of 6,000 simulated outcomes landing at that ATAR. Blue bars reach your goal.</figcaption>
+    </figure>
+  </section>
+
+  <section class="block" aria-labelledby="h-subj">
+    <div class="wrap">
+      <h2 id="h-subj">Your subjects</h2>
+      <p class="intro">Your school rank is the strongest input, so add it where you know it. If you know the class average for your latest task, add it too: your mark against the average says more than the mark alone. Leave anything blank that you don't know. Nothing is saved unless you're on Pro.</p>
+      <div class="controls">
+        <label class="f" for="year">Year
+          <select id="year"><option value="12">Year 12</option><option value="11">Year 11 (practice run)</option></select>
+        </label>
+        <label class="f" for="hours">Study hours this week
+          <input id="hours" type="number" inputmode="numeric" min="1" max="60" step="1" value="10">
+        </label>
+      </div>
+      <div class="scroll">
+        <table class="subj" aria-label="Subjects">
+          <thead><tr><th>Subject</th><th>Latest mark %</th><th>Class average %</th><th>Rank in school</th><th>School cohort</th><th>Next task</th><th><span class="sr">Remove</span></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="runrow">
+        <button class="btn line small" type="button" id="add">Add subject</button>
+        <button class="btn go" type="button" id="run">Run my plan</button>
+        <span class="usage" id="usage"></span>
+        <span class="msg" id="msg" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-moves">
+    <div class="wrap">
+      <h2 id="h-moves">Where your next hours count most</h2>
+      <ol class="moves" id="moves"></ol>
+      <div class="unlock" id="unlock" hidden>
+        <span>Pro shows all three changes, what doing them together does to your chance, and exactly how to split your hours this week.</span>
+        <button class="btn go small" type="button" data-upgrade="month">Get Pro</button>
+      </div>
+      <p class="combined" id="combined" hidden></p>
+      <p class="flags" id="flags" hidden></p>
+    </div>
+  </section>
+
+  <section class="block" id="hoursSec" aria-labelledby="h-hours">
+    <div class="wrap">
+      <h2 id="h-hours">Your hours this week</h2>
+      <div data-pro hidden>
+        <p class="intro" id="hoursIntro"></p>
+        <ol class="hours" id="hoursList"></ol>
+        <p class="intro small">Later hours in the same subject are worth a little less, so the plan spreads them. Subjects with a task in the next 14 days get a boost. Change the hours above and run your plan again to update it.</p>
+      </div>
+      <div class="teaser" data-free>
+        <ol class="hours fake" aria-hidden="true">
+          <li><span class="c">Subject one</span><span class="hb"><i style="width:80%"></i></span><span class="h">5 h</span></li>
+          <li><span class="c">Subject two</span><span class="hb"><i style="width:50%"></i></span><span class="h">3 h</span></li>
+          <li><span class="c">Subject three</span><span class="hb"><i style="width:35%"></i></span><span class="h">2 h</span></li>
+        </ol>
+        <div class="unlock"><span>Tell Pro how many hours you have this week and it splits them across your subjects, with the reason for each.</span><button class="btn go small" type="button" data-upgrade="month">Get Pro</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="whatifSec" aria-labelledby="h-whatif">
+    <div class="wrap">
+      <h2 id="h-whatif">Compare a change</h2>
+      <p class="intro">What happens if you drop a subject, add one, or lift a mark or rank? Pick up to three changes and see each one side by side with your current plan.</p>
+      <div data-pro hidden>
+        <div class="changes" id="changes"></div>
+        <div class="runrow">
+          <button class="btn line small" type="button" id="addChange">Add another change</button>
+          <button class="btn go" type="button" id="compare">Compare</button>
+          <span class="msg" id="whatifMsg" role="status"></span>
+        </div>
+        <div class="scroll" id="whatifOut" hidden>
+          <table class="bd wi" aria-label="Comparison of changes">
+            <thead><tr><th>Scenario</th><th class="n">Chance of goal</th><th class="n">Middle estimate</th><th class="n">Likely range</th></tr></thead>
+            <tbody id="whatifRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="unlock" data-free><span>Compare dropping Physics, adding Extension 2, or lifting your English rank, before you commit to it.</span><button class="btn go small" type="button" data-upgrade="month">Get Pro</button></div>
+    </div>
+  </section>
+
+  <section class="block" id="whySec" hidden aria-labelledby="h-why">
+    <div class="wrap">
+      <h2 id="h-why">Subject by subject</h2>
+      <ul class="insights" id="insights"></ul>
+      <div class="scroll">
+        <table class="bd" aria-label="Likely marks in each subject">
+          <thead><tr><th>Subject</th><th class="n">Likely HSC mark</th><th class="n">Likely scaled mark</th><th class="n">Band 6 or E4</th><th class="n">Counts in your ATAR</th><th>Based on</th></tr></thead>
+          <tbody id="bdRows"></tbody>
+        </table>
+      </div>
+      <p class="intro small">Bold figures are the middle estimate; the smaller range covers 8 outcomes in 10. Marks are out of 100, or out of 50 for 1-unit courses. "Counts in your ATAR" is the share of outcomes in which the subject is among your best 10 units.</p>
+    </div>
+  </section>
+
+  <section class="block" id="trackerSec" aria-labelledby="h-track">
+    <div class="wrap">
+      <h2 id="h-track">Your assessment tracker</h2>
+      <p class="intro">Log each task as you get it back. Your planner inputs update from your latest results, and your chance is charted after every run.</p>
+      <div data-pro hidden>
+        <form class="track-form" id="trackForm">
+          <label class="f">Subject<select id="tCourse" required></select></label>
+          <label class="f">Date<input id="tDate" type="date" required></label>
+          <label class="f wide">Task<input id="tTitle" type="text" maxlength="80" placeholder="e.g. Module 5 test"></label>
+          <label class="f">Mark %<input id="tMark" type="number" inputmode="decimal" min="0" max="100" step="0.5" required></label>
+          <label class="f">Class average %<input id="tAvg" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label>
+          <label class="f">Rank<span class="rank"><input id="tRank" type="number" inputmode="numeric" min="1" placeholder="–" aria-label="Rank"> of <input id="tCohort" type="number" inputmode="numeric" min="1" placeholder="–" aria-label="Students in the course"></span></label>
+          <button class="btn go" type="submit">Add task</button>
+        </form>
+        <span class="msg" id="trackMsg" role="status"></span>
+        <div class="scroll" id="trackWrap" hidden>
+          <table class="bd tasks" aria-label="Your assessment tasks">
+            <thead><tr><th>Subject</th><th>Task</th><th class="n">Mark</th><th class="n">vs average</th><th class="n">Rank</th><th><span class="sr">Delete</span></th></tr></thead>
+            <tbody id="trackRows"></tbody>
+          </table>
+        </div>
+        <div class="runrow" id="useLatestRow" hidden>
+          <button class="btn line small" type="button" id="useLatest">Use my latest results in the planner</button>
+        </div>
+        <div class="hist" id="historySec" hidden>
+          <h3>Your chance over time</h3>
+          <svg id="histChart" viewBox="0 0 720 220" role="img" aria-label="Chance of reaching your goal after each run"></svg>
+          <p class="intro" id="histNote"></p>
+        </div>
+      </div>
+      <div class="unlock" data-free><span>Pro keeps every task result, updates your plan from them, and charts your chance after each new mark.</span><button class="btn go small" type="button" data-upgrade="month">Get Pro</button></div>
+    </div>
+  </section>
+
+  <section class="block" id="pricing" aria-labelledby="h-price">
+    <div class="wrap">
+      <h2 id="h-price">Free and Pro</h2>
+      <p class="intro">Free tells you where you stand and your one biggest lever. Pro is for the whole HSC year: it tells you how to spend your hours each week and updates as your marks come in.</p>
+      <div class="compare-wrap">
+        <table class="compare">
+          <thead>
+            <tr><th></th><th>Free<span class="price">$0</span></th><th class="pro">Pro<span class="price">$10 <small>a month</small></span><span class="alt">or $59 for a year</span></th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Chance of reaching your goal, and your likely ATAR range</td><td>3 runs a month</td><td class="pro yes">Unlimited</td></tr>
+            <tr><td>Likely HSC and scaled mark in each subject, with a plain-English summary</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
+            <tr><td>Share card of your result</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
+            <tr><td>Where your study hours count most</td><td>Top change</td><td class="pro yes">Top three, and their combined effect</td></tr>
+            <tr><td>Weekly hour plan: how to split the hours you have</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
+            <tr><td>Compare a change: drop, add, or lift a subject</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
+            <tr><td>Assessment tracker, with your chance charted after every mark</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
+            <tr><td>One-page parent report</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td></td><td><button class="btn line small" type="button" data-signin>Start free</button></td><td class="pro"><div class="buy"><button class="btn go small" type="button" data-upgrade="month">$10 a month</button><button class="btn line small" type="button" data-upgrade="year">$59 a year</button></div></td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="intro" id="priceNote">Pro is A$10 a month, or A$59 for 12 months. Monthly is charged when you subscribe and then every month; yearly is charged once a year. Both renew until you cancel. Cancel online any time from Manage, and you keep Pro until the end of the period you paid for. A parent or guardian should hold the subscription. See the <a href="terms.html#actuary">terms</a>.</p>
+      <p class="intro small" id="proClosed" hidden>Pro opens soon. The free planner works now.</p>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-method">
+    <div class="wrap prose">
+      <h2 id="h-method">Where the numbers come from</h2>
+      <p>Each subject's position in the state is estimated from your rank, your cohort's size and strength, and your latest mark (read against the class average when you give one). That position is turned into an HSC mark and a scaled mark using UAC's published course percentiles. Your ATAR then comes from your best 2 units of English plus your best 8 other units.</p>
+      <p>Scaling shifts from year to year, so each of the 6,000 simulated outcomes uses one year from 2021 to 2025: that year's course percentiles and that year's aggregate-to-ATAR conversion together, with recent years drawn more often. A course with no data for a year borrows the nearest year that has it. Software Engineering and Enterprise Computing started in 2025, so they use 2025 only.</p>
+      <p>It's an estimate for planning. Nobody knows next year's scaling in advance, students never see their scaled marks, and the hour estimates and the conversion of school marks to HSC marks are general assumptions. We update the data each year when UAC publishes its scaling reports.</p>
+      <p class="muted">Sources: <a href="https://uac.edu.au/assets/documents/scaling-report-2025-nsw-hsc.pdf" rel="noopener">UAC scaling report 2025</a>, <a href="https://www.uac.edu.au/assets/documents/scaling-reports/preliminary-report-on-the-scaling-of-the-hsc.pdf" rel="noopener">UAC preliminary scaling report 2025</a>, and UAC's scaling reports for 2021 to 2024.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>ATAR Actuary by <a href="index.html">Stepwise Tutoring</a>. Not affiliated with UAC or NESA.</span>
+    <nav aria-label="Footer">
+      <a href="index.html">Stepwise Tutoring</a>
+      <a href="https://www.instagram.com/stepwise.tutoring/" rel="noopener">Instagram</a>
+      <a href="https://www.tiktok.com/@stepwise.tutoring" rel="noopener">TikTok</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+    </nav>
+  </div>
+</footer>
+<div id="report" aria-hidden="true"></div>
+
+<div class="overlay" id="signin" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-signin">
+    <h3 id="h-signin">Sign in or create a free account</h3>
+    <p class="muted">We'll email you a sign-in link. No password needed.</p>
+    <form id="signinForm">
+      <label class="f" for="email">Email<input id="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <button class="btn go" type="submit">Email me a link</button>
+      <span class="msg" id="signinMsg" role="status"></span>
+    </form>
+    <p class="muted" style="font-size:.82rem">By creating an account you agree to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>. Under 18? Use the account with a parent or guardian's knowledge.</p>
+    <button class="textbtn" type="button" id="signinClose">Close</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/pro-ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

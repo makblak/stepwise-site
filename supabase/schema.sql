@@ -1,0 +1,90 @@
+-- ATAR Actuary database. Paste into Supabase: SQL Editor, New query, Run.
+-- Choose the Sydney region (ap-southeast-2) when creating the project.
+
+-- One row per account. Plan status is written only by the Stripe webhook (service role).
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  email text,
+  plan text not null default 'free' check (plan in ('free', 'pro')),
+  stripe_customer_id text unique,
+  current_period_end timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- One row per planner run. Used to enforce the free monthly limit. Server access only.
+create table if not exists public.runs (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists runs_user_time on public.runs (user_id, created_at);
+
+-- Saved results for Pro accounts: drives the chance-over-time chart.
+create table if not exists public.plan_history (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  goal numeric not null,
+  p numeric not null,
+  median numeric not null,
+  lo numeric not null,
+  hi numeric not null,
+  inputs jsonb not null
+);
+create index if not exists history_user_time on public.plan_history (user_id, created_at);
+
+-- Row level security: signed-in users can read their own profile and history, nothing else.
+alter table public.profiles enable row level security;
+alter table public.runs enable row level security;
+alter table public.plan_history enable row level security;
+
+drop policy if exists "read own profile" on public.profiles;
+create policy "read own profile" on public.profiles
+  for select using (auth.uid() = id);
+
+drop policy if exists "read own history" on public.plan_history;
+create policy "read own history" on public.plan_history
+  for select using (auth.uid() = user_id);
+-- No insert, update or delete policies: only the server (service role) writes.
+
+-- Create a profile automatically when someone signs up.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email) values (new.id, new.email)
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------------------------------------------------------------------------
+-- Added Nov 2026 (Pro features). Safe to run again on an existing project:
+-- every statement below only creates what is missing.
+-- ---------------------------------------------------------------------------
+
+-- Assessment tracker (Pro): one row per school assessment task the student logs.
+create table if not exists public.assessments (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  course text not null,
+  task_date date not null,
+  title text not null default 'Assessment task',
+  mark numeric not null check (mark >= 0 and mark <= 100),
+  class_avg numeric check (class_avg >= 0 and class_avg <= 100),
+  rank integer check (rank >= 1),
+  cohort integer check (cohort >= 1),
+  weight numeric check (weight >= 0 and weight <= 100)
+);
+create index if not exists assessments_user_date on public.assessments (user_id, task_date);
+
+alter table public.assessments enable row level security;
+drop policy if exists "read own assessments" on public.assessments;
+create policy "read own assessments" on public.assessments
+  for select using (auth.uid() = user_id);
+-- As with the other tables, only the server (service role) writes.

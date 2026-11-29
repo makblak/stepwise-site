@@ -1,0 +1,13 @@
+{
+  "name": "stepwise-site",
+  "private": true,
+  "description": "Stepwise Tutoring website and the ATAR Actuary",
+  "scripts": {
+    "test": "node tests/engine.test.js && node tests/plan.test.js && node tests/pro.test.js",
+    "example": "node tools/build_example.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.45.4",
+    "stripe": "16.12.0"
+  }
+}
