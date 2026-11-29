@@ -4,6 +4,10 @@ const A = require("./engine.js");
 const { hourPlan } = require("./pro.js");
 
 const FREE_RUNS_PER_MONTH = 3;
+// One free try without an account. The browser allows one; the server caps each
+// network at a few a day so a shared school connection still works but the planner
+// can't be scraped anonymously.
+const GUEST_RUNS_PER_DAY = 5;
 const COURSES = new Set(A.courses.map(c => c.name));
 const STRENGTHS = new Set(["strong", "above", "average", "below"]);
 
@@ -55,7 +59,8 @@ function shape(result, pro, hours) {
  * deps: { getUser(token), getProfile(id), countRunsSince(id, iso), insertRun(id),
  *         insertHistory(id, row), isPro(profile) }
  */
-async function handlePlan({ token, body }, deps) {
+async function handlePlan({ token, body, guestKey }, deps) {
+  if (!token) return handleGuest({ body, guestKey }, deps);
   const user = await deps.getUser(token);
   if (!user) return { status: 401, body: { error: "signin", message: "Sign in to run your own plan." } };
 
@@ -84,4 +89,22 @@ async function handlePlan({ token, body }, deps) {
   return { status: 200, body: out };
 }
 
-module.exports = { handlePlan, sanitize, shape, monthStart, FREE_RUNS_PER_MONTH, A };
+// No account: the free plan's result, nothing saved except a one-way hash of the network
+// address (kept 2 days) to apply the daily cap.
+async function handleGuest({ body, guestKey }, deps) {
+  if (!guestKey) return { status: 401, body: { error: "signin", message: "Sign in to run your own plan." } };
+  const input = sanitize(body);
+  if (!input) return { status: 400, body: { error: "input", message: "Add at least one subject from the list." } };
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const used = await deps.countGuestRunsSince(guestKey, since);
+  if (used >= GUEST_RUNS_PER_DAY) {
+    return { status: 429, body: { error: "guest_limit", message: "Sign in to keep using the planner. It's free." } };
+  }
+  const result = A.plan(input);
+  await deps.insertGuestRun(guestKey);
+  const out = shape(result, false, input.hours);
+  out.usage = { plan: "guest" };
+  return { status: 200, body: out };
+}
+
+module.exports = { handlePlan, sanitize, shape, monthStart, FREE_RUNS_PER_MONTH, GUEST_RUNS_PER_DAY, A };

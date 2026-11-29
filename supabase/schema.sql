@@ -98,3 +98,17 @@ grant usage on schema public to anon, authenticated, service_role;
 grant select on public.profiles, public.plan_history, public.assessments to authenticated;
 grant all on public.profiles, public.runs, public.plan_history, public.assessments to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Guest runs (Nov 2026): one free try without an account. Stores only a salted
+-- one-way hash of the network address, deleted after 2 days. Server access only.
+-- ---------------------------------------------------------------------------
+create table if not exists public.guest_runs (
+  id bigint generated always as identity primary key,
+  key text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists guest_runs_key_time on public.guest_runs (key, created_at);
+alter table public.guest_runs enable row level security;
+revoke all on public.guest_runs from anon, authenticated;
+grant all on public.guest_runs to service_role;

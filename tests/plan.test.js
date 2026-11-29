@@ -3,8 +3,8 @@ const { handlePlan, sanitize } = require("../netlify/functions/_lib/plan-core.js
 let fails = 0;
 const ok = (label, cond) => { if (!cond) fails++; console.log(`${cond ? "PASS" : "FAIL"}  ${label}`); };
 
-function fakeDeps({ plan = "free", used = 0 } = {}) {
-  const state = { runs: used, history: 0 };
+function fakeDeps({ plan = "free", used = 0, guest = 0 } = {}) {
+  const state = { runs: used, history: 0, guest };
   return {
     state,
     getUser: async t => (t === "good" ? { id: "u1", email: "parent@example.com" } : null),
@@ -13,6 +13,8 @@ function fakeDeps({ plan = "free", used = 0 } = {}) {
     countRunsSince: async () => state.runs,
     insertRun: async () => { state.runs++; },
     insertHistory: async () => { state.history++; },
+    countGuestRunsSince: async () => state.guest,
+    insertGuestRun: async () => { state.guest++; },
   };
 }
 const body = {
@@ -29,7 +31,20 @@ const body = {
 
 (async () => {
   let r = await handlePlan({ token: null, body }, fakeDeps());
-  ok("signed out gets 401", r.status === 401);
+  ok("signed out with no network key gets 401", r.status === 401);
+
+  let g = fakeDeps();
+  r = await handlePlan({ token: null, body, guestKey: "k1" }, g);
+  ok("guest try succeeds without an account", r.status === 200 && r.body.usage.plan === "guest");
+  ok("guest sees the free result only", r.body.top.length === 1 && r.body.locked >= 1 && r.body.combined === undefined);
+  ok("guest run counted, nothing saved to an account", g.state.guest === 1 && g.state.runs === 0 && g.state.history === 0);
+  g = fakeDeps({ guest: 5 });
+  r = await handlePlan({ token: null, body, guestKey: "k1" }, g);
+  ok("guest daily cap returns 429", r.status === 429 && r.body.error === "guest_limit" && g.state.guest === 5);
+  r = await handlePlan({ token: null, body: { subjects: [] }, guestKey: "k1" }, fakeDeps());
+  ok("guest with no subjects gets 400", r.status === 400);
+  r = await handlePlan({ token: "expired", body, guestKey: "k1" }, fakeDeps());
+  ok("expired sign-in still gets 401", r.status === 401);
 
   r = await handlePlan({ token: "good", body: { subjects: [] } }, fakeDeps());
   ok("empty subjects gets 400", r.status === 400);

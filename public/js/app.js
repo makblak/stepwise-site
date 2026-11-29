@@ -5,6 +5,10 @@
   const state = { user: null, pro: false, result: null, example: true, input: null, history: [] };
   // Pro can be sold only once it's switched on in js/config.js (and PRO_OPEN on the server).
   const proOpen = !!window.STEPWISE_PREVIEW || !!(window.STEPWISE_CONFIG || {}).proOpen;
+  // One free try without an account, remembered in this browser (the server also caps it).
+  const GUEST_KEY = "stepwise_guest_try";
+  const guestUsed = () => { try { return localStorage.getItem(GUEST_KEY) === "1"; } catch (e) { return false; } };
+  const markGuestUsed = () => { try { localStorage.setItem(GUEST_KEY, "1"); } catch (e) { /* private mode */ } };
 
   const ex = window.STEPWISE_EXAMPLE || (await fetch("example.json").then(r => r.json()));
   const courses = ex.courses;
@@ -159,7 +163,9 @@
     const a = $("acct");
     if (!state.user) {
       a.innerHTML = '<button class="btn line small" type="button" data-signin>Sign in</button>';
-      $("usage").textContent = "3 free runs a month with a free account.";
+      $("usage").textContent = guestUsed()
+        ? "Sign in for 3 free runs a month. No password needed."
+        : "Your first run is free, no sign-in needed.";
       return;
     }
     const left = usage && usage.plan === "free" ? `${Math.max(0, usage.limit - usage.used)} of ${usage.limit} free runs left this month` : "";
@@ -212,7 +218,8 @@
 
   async function run() {
     if (!api.configured) { $("msg").textContent = "Accounts aren't connected yet, so only the example works for now."; $("msg").className = "msg err"; return; }
-    if (!state.user) { openSignin("Sign in to run your own plan. It's free."); return; }
+    const guest = !state.user;
+    if (guest && guestUsed()) { openSignin("You've used your free try. Sign in for 3 free runs a month. It's free, with no password."); return; }
     const input = readInput();
     if (!input.subjects.length) { $("msg").textContent = "Add at least one subject."; $("msg").className = "msg err"; return; }
     $("run").disabled = true; $("msg").textContent = "Working it out…"; $("msg").className = "msg";
@@ -222,12 +229,21 @@
         state.lastUsage = data.usage;
         render(data, false);
         $("msg").textContent = "";
+        if (guest) {
+          markGuestUsed();
+          $("msg").innerHTML = 'That was your free try. <button class="textbtn" type="button" data-signin>Sign in free</button> for 3 runs a month.';
+        }
         renderAccount(data.usage);
         state.input = input;
         if (state.pro) drawHistory();
       } else if (status === 402) {
         $("msg").innerHTML = `You've used your 3 free runs this month.` + (proOpen ? ` <button class="textbtn" type="button" data-upgrade="month">Get Pro for unlimited runs</button>` : " They reset on the 1st.");
         $("msg").className = "msg err";
+      } else if (status === 429) {
+        markGuestUsed();
+        openSignin("Sign in to keep using the planner. It's free, with no password.");
+        $("msg").textContent = "";
+        renderAccount(null);
       } else if (status === 401) {
         openSignin("Your sign-in has expired. Enter your email to get a new link.");
         $("msg").textContent = "";
@@ -253,6 +269,8 @@
   }
 
   document.addEventListener("click", e => {
+    const start = e.target.closest("[data-start]");
+    if (start) { e.preventDefault(); $("h-subj").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("run").focus({ preventScroll: true }), 400); return; }
     const t = e.target.closest("[data-signin],[data-upgrade],[data-manage],[data-signout]");
     if (!t) return;
     if (t.hasAttribute("data-signin")) openSignin();
