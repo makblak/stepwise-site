@@ -51,6 +51,7 @@ const body = {
 
   ok("unknown course is dropped", sanitize(body).subjects.length === 5);
   ok("goal is clamped", sanitize({ ...body, goal: 120 }).goal === 99.95);
+  ok("'Not sure' cohort strength is accepted", sanitize({ ...body, subjects: [{ course: "Chemistry", raw: 80, strength: "unsure" }] }).subjects[0].strength === "unsure");
 
   let d = fakeDeps({ used: 0 });
   r = await handlePlan({ token: "good", body }, d);

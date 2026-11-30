@@ -9,7 +9,7 @@ const FREE_RUNS_PER_MONTH = 3;
 // can't be scraped anonymously.
 const GUEST_RUNS_PER_DAY = 5;
 const COURSES = new Set(A.courses.map(c => c.name));
-const STRENGTHS = new Set(["strong", "above", "average", "below"]);
+const STRENGTHS = new Set(["strong", "above", "average", "below", "unsure"]);
 
 const num = (v, lo, hi) => {
   if (v === null || v === undefined || v === "") return undefined;

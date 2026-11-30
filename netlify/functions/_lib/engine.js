@@ -159,7 +159,9 @@
   }
 
   /* ---------- position estimate for one subject ---------- */
-  const STRENGTH = { strong: 0.72, above: 0.6, average: 0.5, below: 0.38 };
+  const STRENGTH = { strong: 0.72, above: 0.6, average: 0.5, below: 0.38, unsure: 0.5 };
+  // "Not sure" places the cohort at the state average but widens the estimate (assumption).
+  const UNSURE_SD = 0.25;
   const WITHIN_SPREAD = 0.85; // a school cohort's spread, in state z units (assumption)
   const CLASS_SD = 12;        // spread of a typical school task, in marks out of 100 (assumption)
   // Generic raw-to-aligned bump for school task marks (assumption, not NESA data).
@@ -170,7 +172,8 @@
     if (s.rank && s.cohort && s.rank >= 1 && s.cohort >= s.rank) {
       const zIn = normInv(clamp(1 - (s.rank - 0.5) / s.cohort, 0.005, 0.995));
       const mu = normInv(STRENGTH[s.strength] || 0.5) + WITHIN_SPREAD * zIn;
-      const sd = s.cohort < 10 ? 0.5 : 0.35;
+      const sd0 = s.cohort < 10 ? 0.5 : 0.35;
+      const sd = s.strength === "unsure" ? Math.hypot(sd0, UNSURE_SD) : sd0;
       est.push({ mu, sd });
     }
     const hasRaw = typeof s.raw === "number" && !isNaN(s.raw);
@@ -178,7 +181,7 @@
       // Mark against the task average says where you sit in your class, which the
       // cohort strength then places in the state. Stronger evidence than the mark alone.
       const zIn = clamp((s.raw - s.avg) / CLASS_SD, -2.5, 2.5);
-      est.push({ mu: normInv(STRENGTH[s.strength] || 0.5) + WITHIN_SPREAD * zIn, sd: 0.45 });
+      est.push({ mu: normInv(STRENGTH[s.strength] || 0.5) + WITHIN_SPREAD * zIn, sd: s.strength === "unsure" ? Math.hypot(0.45, UNSURE_SD) : 0.45 });
     } else if (hasRaw) {
       const p = clamp(hscToPct(course, alignRaw(clamp(s.raw, 0, 100)) / 2) / 100, 0.005, 0.995);
       est.push({ mu: normInv(p), sd: 0.6 });

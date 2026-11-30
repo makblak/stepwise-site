@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ATAR Actuary</title>
-<meta name="description" content="Set an ATAR goal, enter your subjects and marks, and see your chance of getting there and where your study hours count most. Built on UAC's NSW scaling data.">
+<meta name="description" content="Set an ATAR goal, enter your subjects and marks, and see your chance of getting there and where your study hours count most. Built on the last five years of UAC's NSW scaling data (2021 to 2025).">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,7 +58,7 @@
   <section class="block" aria-labelledby="h-subj">
     <div class="wrap">
       <h2 id="h-subj">Your subjects</h2>
-      <p class="intro">Your school rank is the strongest input, so add it where you know it. If you know the class average for your latest task, add it too: your mark against the average says more than the mark alone. Leave anything blank that you don't know. Your first run needs no sign-in. Nothing is saved unless you're on Pro.</p>
+      <p class="intro">Your school rank is the strongest input, so add it where you know it. If you know the class average for your latest task, add it too: your mark against the average says more than the mark alone. Leave anything blank that you don't know, and pick Not sure if you don't know how strong your school is in a subject. Your first run needs no sign-in. Nothing is saved unless you're on Pro.</p>
       <div class="controls">
         <label class="f" for="year">Year
           <select id="year"><option value="12">Year 12</option><option value="11">Year 11 (practice run)</option></select>
@@ -69,7 +69,7 @@
       </div>
       <div class="scroll">
         <table class="subj" aria-label="Subjects">
-          <thead><tr><th>Subject</th><th>Latest mark %</th><th>Class average %</th><th>Rank in school</th><th>School cohort</th><th>Next task</th><th><span class="sr">Remove</span></th></tr></thead>
+          <thead><tr><th>Subject</th><th>Latest mark %</th><th>Class average %</th><th>Rank in school</th><th>School cohort</th><th><span class="sr">Remove</span></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -102,7 +102,7 @@
       <div data-pro hidden>
         <p class="intro" id="hoursIntro"></p>
         <ol class="hours" id="hoursList"></ol>
-        <p class="intro small">Later hours in the same subject are worth a little less, so the plan spreads them. Subjects with a task in the next 14 days get a boost. Change the hours above and run your plan again to update it.</p>
+        <p class="intro small">Later hours in the same subject are worth a little less, so the plan spreads them. Change the hours above and run your plan again to update it.</p>
       </div>
       <div class="teaser" data-free>
         <ol class="hours fake" aria-hidden="true">
@@ -219,9 +219,9 @@
     <div class="wrap prose">
       <h2 id="h-method">Where the numbers come from</h2>
       <p>Each subject's position in the state is estimated from your rank, your cohort's size and strength, and your latest mark (read against the class average when you give one). That position is turned into an HSC mark and a scaled mark using UAC's published course percentiles. Your ATAR then comes from your best 2 units of English plus your best 8 other units.</p>
-      <p>Scaling shifts from year to year, so each of the 6,000 simulated outcomes uses one year from 2021 to 2025: that year's course percentiles and that year's aggregate-to-ATAR conversion together, with recent years drawn more often. A course with no data for a year borrows the nearest year that has it. Software Engineering and Enterprise Computing started in 2025, so they use 2025 only.</p>
+      <p>It's built on the last five years of scaling: UAC's final reports for the 2021, 2022, 2023, 2024 and 2025 HSC. Scaling shifts from year to year, so each of the 6,000 simulated outcomes uses one of those five years, with that year's course percentiles and that year's aggregate-to-ATAR conversion together. Recent years are drawn more often (2025 about a third of the time, 2021 about one time in twelve), because they say more about next year. Software Engineering and Enterprise Computing started in 2025, so they use 2025 only.</p>
       <p>It's an estimate for planning. Nobody knows next year's scaling in advance, students never see their scaled marks, and the hour estimates and the conversion of school marks to HSC marks are general assumptions. We update the data each year when UAC publishes its scaling reports.</p>
-      <p class="muted">Sources: <a href="https://uac.edu.au/assets/documents/scaling-report-2025-nsw-hsc.pdf" rel="noopener">UAC scaling report 2025</a>, <a href="https://www.uac.edu.au/assets/documents/scaling-reports/preliminary-report-on-the-scaling-of-the-hsc.pdf" rel="noopener">UAC preliminary scaling report 2025</a>, and UAC's scaling reports for 2021 to 2024.</p>
+      <p class="muted">Sources: UAC, Report on the Scaling of the NSW HSC, Tables A3 and 3.2, for <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2025-nsw-hsc.pdf" rel="noopener">2025</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2024-nsw-hsc.pdf" rel="noopener">2024</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2023-nsw-hsc.pdf" rel="noopener">2023</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2022-nsw-hsc.pdf" rel="noopener">2022</a> and <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2021-nsw-hsc.pdf" rel="noopener">2021</a>.</p>
       <p class="cta-line"><span>Questions about your results, or want lessons? Get in touch.</span><a class="btn go small" href="index.html#enquire">Enquire now</a></p>
     </div>
   </section>

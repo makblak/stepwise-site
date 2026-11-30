@@ -42,11 +42,10 @@
       <td class="n"><input id="a-${i}" type="number" inputmode="decimal" min="0" max="100" step="0.5" placeholder="%" aria-label="Class average for that task, percent" value="${val(d.avg)}"></td>
       <td><div class="rank"><input id="k-${i}" type="number" inputmode="numeric" min="1" placeholder="–" aria-label="Rank" value="${val(d.rank)}"> of <input id="n-${i}" type="number" inputmode="numeric" min="1" placeholder="–" aria-label="Students in the course at your school" value="${val(d.cohort)}"></div></td>
       <td><select id="s-${i}" aria-label="How strong your school's cohort is in this subject">
-        <option value="strong">Strong</option><option value="above">Above average</option>
+        <option value="unsure">Not sure</option><option value="strong">Strong</option><option value="above">Above average</option>
         <option value="average">Average</option><option value="below">Below average</option></select></td>
-      <td><input id="d-${i}" type="date" aria-label="Next assessment task date" value="${val(d.next)}"></td>
       <td><button type="button" class="x" aria-label="Remove subject">×</button></td>`;
-    tr.querySelector(`#s-${i}`).value = d.strength || "average";
+    tr.querySelector(`#s-${i}`).value = d.strength || "unsure";
     tr.querySelector(".x").addEventListener("click", () => { tr.remove(); stale(); });
     tr.addEventListener("input", stale);
     $("rows").appendChild(tr);
@@ -58,7 +57,7 @@
     $("rows").querySelectorAll("tr").forEach(tr => {
       const g = p => tr.querySelector(`[id^="${p}-"]`);
       if (!g("c").value) return;
-      subjects.push({ course: g("c").value, raw: num(g("r")), avg: num(g("a")), rank: num(g("k")), cohort: num(g("n")), strength: g("s").value, next: g("d").value || null });
+      subjects.push({ course: g("c").value, raw: num(g("r")), avg: num(g("a")), rank: num(g("k")), cohort: num(g("n")), strength: g("s").value });
     });
     const hours = Math.min(60, Math.max(1, Math.round(Number($("hours").value) || 10)));
     return { goal: goalValue(), yearLevel: Number($("year").value), hours, subjects };
