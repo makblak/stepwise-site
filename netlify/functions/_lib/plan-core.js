@@ -2,6 +2,7 @@
 require("./data.js");
 const A = require("./engine.js");
 const { hourPlan } = require("./pro.js");
+const G = require("./goals.js");
 
 const FREE_RUNS_PER_MONTH = 3;
 // One free try without an account. The browser allows one; the server caps each
@@ -9,6 +10,7 @@ const FREE_RUNS_PER_MONTH = 3;
 // can't be scraped anonymously.
 const GUEST_RUNS_PER_DAY = 5;
 const COURSES = new Set(A.courses.map(c => c.name));
+const MAX_COURSES = 5;
 const STRENGTHS = new Set(["strong", "above", "average", "below", "unsure"]);
 
 const num = (v, lo, hi) => {
@@ -30,17 +32,26 @@ function sanitize(body) {
     next: typeof s.next === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.next) ? s.next : null,
   }));
   if (!subjects.length) return null;
+  // Courses the student is aiming for, in preference order (UAC takes five).
+  const targets = (Array.isArray(body.targets) ? body.targets : []).map(t => ({
+    name: typeof (t && t.name) === "string" ? t.name.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 60) : "",
+    rank: num(t && t.rank, 30, 99.95),
+    adj: num(t && t.adj, 0, 15) || 0,
+    extra: !!(t && t.extra),
+  })).filter(t => t.name && t.rank !== undefined).slice(0, MAX_COURSES);
   return {
     goal: num(body.goal, 30, 99.95) || 90, yearLevel: body.yearLevel === 11 ? 11 : 12, subjects,
-    hours: num(body.hours, 1, 60) || 10,
+    hours: num(body.hours, 1, 60) || 10, targets,
   };
 }
 
 const monthStart = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 
-// Free accounts see the top change only; Pro sees all three, the combined effect and
-// the weekly hour plan. Both plans get the subject-by-subject breakdown and summary.
-function shape(result, pro, hours) {
+// Free accounts see the top change only and the chance at their first course; Pro sees
+// all three changes, the combined effect, the weekly hour plan, the marks needed for the
+// goal, and the chance at every course with a check on their order. Both plans get the
+// subject-by-subject breakdown and summary.
+function shape(result, pro, hours, input) {
   const out = {
     goal: result.goal, base: result.base, top: pro ? result.top : result.top.slice(0, 1), notCounting: result.notCounting,
     breakdown: result.breakdown, insights: result.insights, byYear: result.byYear,
@@ -52,6 +63,7 @@ function shape(result, pro, hours) {
   } else {
     out.locked = Math.max(0, result.top.length - 1);
   }
+  if (input) Object.assign(out, G.goalTools(input, pro));
   return out;
 }
 
@@ -84,7 +96,7 @@ async function handlePlan({ token, body, guestKey }, deps) {
     const { hours, ...inputs } = input;
     await deps.insertHistory(user.id, { goal: input.goal, p: b.p, median: b.median, lo: b.lo, hi: b.hi, inputs });
   }
-  const out = shape(result, pro, input.hours);
+  const out = shape(result, pro, input.hours, input);
   out.usage = pro ? { plan: "pro" } : { plan: "free", used: used + 1, limit: FREE_RUNS_PER_MONTH };
   return { status: 200, body: out };
 }
@@ -102,9 +114,9 @@ async function handleGuest({ body, guestKey }, deps) {
   }
   const result = A.plan(input);
   await deps.insertGuestRun(guestKey);
-  const out = shape(result, false, input.hours);
+  const out = shape(result, false, input.hours, input);
   out.usage = { plan: "guest" };
   return { status: 200, body: out };
 }
 
-module.exports = { handlePlan, sanitize, shape, monthStart, FREE_RUNS_PER_MONTH, GUEST_RUNS_PER_DAY, A };
+module.exports = { handlePlan, sanitize, shape, monthStart, FREE_RUNS_PER_MONTH, GUEST_RUNS_PER_DAY, MAX_COURSES, A };

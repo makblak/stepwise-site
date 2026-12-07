@@ -3,7 +3,7 @@
   "private": true,
   "description": "Stepwise Tutoring website and the ATAR Actuary",
   "scripts": {
-    "test": "node tests/engine.test.js && node tests/plan.test.js && node tests/pro.test.js",
+    "test": "node tests/engine.test.js && node tests/plan.test.js && node tests/pro.test.js && node tests/goals.test.js",
     "example": "node tools/build_example.js"
   },
   "dependencies": {

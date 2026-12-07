@@ -12,7 +12,7 @@
 
 ## Plans
 
-| | Free | Pro ($10 a month or $59 a year) |
+| | Free | Pro ($14.99 a month or $119 a year) |
 | --- | --- | --- |
 | Runs | 3 per calendar month | Unlimited |
 | Chance, range, subject breakdown, summary | Yes | Yes |
@@ -22,6 +22,8 @@
 | Compare a change (drop, add, mark, rank) | Teaser | Yes |
 | Assessment tracker and chance-over-time chart | Teaser | Yes |
 | Parent report (print or save as PDF) | No | Yes |
+| Course chances (up to 5 courses, UAC preference order) | First course only | All, with a preference check |
+| Marks you need (HSC mark, school rank, task mark per subject) | Teaser | Yes |
 
 The server enforces every line of this table. Hiding a teaser in the browser doesn't unlock anything.
 
@@ -42,7 +44,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 5. Keep the **service_role** key for step 3. Never put it in any file or chat.
 
 ### 2. Stripe (test mode first)
-1. Product catalogue: add "ATAR Actuary Pro" with **two** recurring prices: A$10 monthly and A$59 yearly. Copy both **Price IDs** (`price_...`).
+1. Product catalogue: add "ATAR Actuary Pro" with **two** recurring prices: A$14.99 monthly and A$119 yearly. Copy both **Price IDs** (`price_...`).
 2. Settings, Billing, Customer portal: turn on cancelling subscriptions and updating payment methods. Optionally allow switching between the two prices.
 3. Copy the test **secret key** (`sk_test_...`) for step 3.
 
@@ -83,6 +85,10 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 - **Assessment tracker**: tasks are stored in `assessments` (Supabase), written only by the server. "Use my latest results" fills the subject table from each subject's newest task and reruns the plan.
 - **Share card**: a 1080 by 1350 image drawn in the browser. On phones it opens the share sheet; elsewhere it downloads.
 - **Parent report**: a one-page A4 summary printed from the browser (Save as PDF works everywhere).
+
+- **Marks you need** (`_lib/goals.js`): finds, by bisection, the smallest shift (the same for every subject, in state standard deviations) that gives a 50% and an 80% chance of the goal, using the engine's fixed random draws so the search is smooth. Each subject's shifted position is turned back into an HSC mark, and into changes from the rank and task mark the student entered (the engine's own rank and class-spread assumptions run backwards).
+- **Course chances** (`_lib/goals.js`): the share of the same 6,000 simulated ATARs that, plus the student's bonus points, reach each course's selection rank. Students enter the selection rank themselves; nothing about any university is stored in the site. The preference check follows UAC's rule that preferences are considered in order: it warns when nothing is safe and when a safe course sits above others.
+- **Strategist**: not self-serve. The pricing section links to the enquiry form with Strategist preselected (`index.html?topic=strategist`). Founding places are confirmed and billed by hand.
 
 ## Data updates
 When UAC publishes a scaling report: add the year to `aggToAtar` and `yearWeights` in `netlify/functions/_lib/data.js`, update course rows, run `npm test`, deploy.

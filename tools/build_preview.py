@@ -17,6 +17,7 @@ fake_backend = "\n".join([
     script((lib / "data.js").read_text()),
     script((lib / "engine.js").read_text()),
     script((lib / "pro.js").read_text()),
+    script((lib / "goals.js").read_text()),
     script((root / "tools/preview-api.js").read_text()),
     script("window.STEPWISE_EXAMPLE = " + example.strip() + ";"),
 ])

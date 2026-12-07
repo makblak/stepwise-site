@@ -244,6 +244,17 @@ window.StepwisePro = (function () {
     const taskRows = recent.length
       ? `<table><thead><tr><th>Date</th><th>Subject</th><th>Task</th><th class="n">Mark</th><th class="n">Class avg</th><th class="n">Rank</th></tr></thead><tbody>${recent.map(t => `<tr><td>${fmtDate(t.task_date)}</td><td>${esc(t.course)}</td><td>${esc(t.title || "")}</td><td class="n">${Number(t.mark)}%</td><td class="n">${t.class_avg === null || t.class_avg === undefined ? "–" : Number(t.class_avg) + "%"}</td><td class="n">${t.rank ? t.rank + (t.cohort ? " of " + t.cohort : "") : "–"}</td></tr>`).join("")}</tbody></table>`
       : "<p>No tasks logged yet.</p>";
+    const BAND = { safe: "Safe", likely: "Likely", reach: "Reach", long: "Long shot" };
+    const courses = (r.courseChances || []).length
+      ? `<section><h2>Course chances</h2><table><thead><tr><th>Preference</th><th>Course</th><th class="n">Selection rank</th><th class="n">Bonus points</th><th class="n">Chance</th><th></th></tr></thead><tbody>${r.courseChances.map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.name)}</td><td class="n">${f2(c.rank)}</td><td class="n">${c.adj || 0}</td><td class="n">${c.p < 0.01 ? "<1%" : c.p > 0.99 ? ">99%" : pct(c.p)}</td><td>${BAND[c.band]}${c.extra ? " (ATAR part only)" : ""}</td></tr>`).join("")}</tbody></table></section>`
+      : "";
+    const t = r.targets;
+    const need = t && t.eligible && t.levels[0].reachable
+      ? `<section><h2>Marks needed for ${f2(t.goal)}</h2><table><thead><tr><th>Subject</th><th class="n">Now (likely HSC mark)</th><th class="n">Even chance</th><th class="n">Strong chance</th></tr></thead><tbody>${t.now.map((n, i) => {
+          const c = l => (l.reachable ? `${l.rows[i].hsc}${l.rows[i].rank ? `, rank ${l.rows[i].rank}` : ""}` : "out of reach");
+          return `<tr><td>${esc(n.course)}${n.outOf === 50 ? " (out of 50)" : ""}</td><td class="n">${n.hsc}${n.rank ? `, rank ${n.rank} of ${n.cohort}` : ""}</td><td class="n">${c(t.levels[0])}</td><td class="n">${c(t.levels[1])}</td></tr>`;
+        }).join("")}</tbody></table></section>`
+      : "";
     const trend = (history || []).slice(-4).map(h => `<li>${fmtDate(h.created_at)}: ${pct(Number(h.p))} chance of ${f2(h.goal)}, middle estimate ${f2(h.median)}</li>`).join("");
 
     $("report").innerHTML = `
@@ -254,13 +265,15 @@ window.StepwisePro = (function () {
         <div><b>${f2(r.base.median)}</b><span>middle estimate</span></div>
         <div><b>${f2(r.base.lo)}–${f2(r.base.hi)}</b><span>likely range (8 in 10)</span></div>
       </div>
+      ${courses}
+      ${need}
       <section><h2>Where study time counts most</h2><ol>${moves}</ol>
         ${r.combined ? `<p>Doing all of these together takes the chance from ${pct(r.base.p)} to ${pct(r.combined.p)}.</p>` : ""}</section>
       <section><h2>This week's hours</h2>${hours}</section>
       <section><h2>Subject by subject</h2><table><thead><tr><th>Subject</th><th class="n">Likely HSC mark</th><th class="n">Likely scaled mark</th><th class="n">Counts in ATAR</th></tr></thead><tbody>${bd}</tbody></table></section>
       <section><h2>Recent assessment results</h2>${taskRows}</section>
       ${trend ? `<section><h2>Chance over time</h2><ul>${trend}</ul></section>` : ""}
-      <p class="fine">These are estimates for study planning, built from UAC's published scaling data for 2021 to 2025 and the marks and ranks entered. They are not a prediction or promise of any mark, ATAR or university offer. Scaling changes every year. ATAR Actuary by Stepwise Tutoring, not affiliated with UAC or NESA.</p>`;
+      <p class="fine">These are estimates for study planning, built from UAC's published scaling data for 2021 to 2025 and the marks and ranks entered. They are not a prediction or promise of any mark, ATAR or university offer. Course chances use the selection ranks and bonus points entered, which change every year. Scaling changes every year. ATAR Actuary by Stepwise Tutoring, not affiliated with UAC or NESA.</p>`;
     const done = () => { document.body.classList.remove("printing-report"); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done);
     document.body.classList.add("printing-report");

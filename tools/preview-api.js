@@ -17,10 +17,11 @@ window.STEPWISE_PREVIEW = true;
     document.querySelectorAll(".preview-bar [data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
     listeners.forEach(cb => cb(user()));
   }
-  function shape(r, pro, hours) {
+  function shape(r, pro, hours, input) {
     const out = { goal: r.goal, base: r.base, top: pro ? r.top : r.top.slice(0, 1), notCounting: r.notCounting, breakdown: r.breakdown, insights: r.insights, byYear: r.byYear };
     if (pro) { out.combined = { p: r.combined.p, median: r.combined.median }; out.hourPlan = window.STEPWISE_PRO.hourPlan(r.all, hours || 10); }
     else out.locked = Math.max(0, r.top.length - 1);
+    Object.assign(out, window.STEPWISE_GOALS.goalTools(input, pro));
     return out;
   }
   const ago = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
@@ -44,7 +45,7 @@ window.STEPWISE_PREVIEW = true;
       const r = A.plan(input), pro = mode === "pro";
       if (!pro) runs++;
       else history.push({ created_at: new Date().toISOString(), goal: input.goal, p: r.base.p, median: r.base.median, lo: r.base.lo, hi: r.base.hi, inputs: input });
-      const out = shape(r, pro, input.hours);
+      const out = shape(r, pro, input.hours, input);
       out.usage = pro ? { plan: "pro" } : { plan: "free", used: runs, limit: 3 };
       return { status: 200, data: out };
     },
