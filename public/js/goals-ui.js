@@ -95,8 +95,10 @@ window.StepwiseGoals = (function () {
     $("needRows").innerHTML = t.now.map((n, i) => {
       const nowCell = `<b>${n.hsc}</b>${n.outOf === 50 ? '<span class="sub">out of 50</span>' : ""}${n.rank ? `<span class="sub">Rank ${n.rank} of ${n.cohort}</span>` : ""}${n.task !== null ? `<span class="sub">Task mark ${n.task}%</span>` : ""}`;
       const lv = l => (l.reachable ? cell(l.rows[i], n, n.outOf) : '<span class="sub">Out of reach</span>');
+      const TS = window.STEPWISE_TUTOR_SUBJECTS, id = TS && TS.fromCourse(n.course), live = id && TS.byId[id].live;
+      const go = live ? `<a class="btn line small" href="tutor.html?subject=${id}&start=practice">Practise</a>` : "";
       return `<tr><th scope="row">${esc(n.course)}</th><td class="n now" data-l="Now">${nowCell}</td>` +
-        `<td class="n" data-l="Even chance">${lv(even)}</td><td class="n" data-l="Strong chance">${lv(strong)}</td></tr>`;
+        `<td class="n" data-l="Even chance">${lv(even)}</td><td class="n" data-l="Strong chance">${lv(strong)}</td><td class="go">${go}</td></tr>`;
     }).join("");
   }
 

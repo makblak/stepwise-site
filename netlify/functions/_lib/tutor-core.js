@@ -1,8 +1,9 @@
-// Stepwise Tutor: the Pro AI tutor for the 25 most popular HSC courses.
+// Ask the Actuary: the ATAR Actuary's AI tutor (Pro), for the 25 most popular HSC courses.
 // All the rules live here, free of network code, so they can be tested with fakes.
 // tutor.mjs supplies the real database and the real call to Claude.
 
 const { SUBJECTS: LIST, byId: SUBJECTS } = require("../../../public/js/tutor-subjects.js");
+const PACKS = require("./packs/index.js");
 
 const LIMITS = {
   monthly: 300,          // student messages per calendar month (fair use)
@@ -20,6 +21,10 @@ const CONFIG = {
   apiVersion: "2026-10-21",
 };
 
+// The model ends a reply with this after marking a practice attempt, so the result can feed
+// back into the planner. Removed before the student sees it.
+const RESULT = "[[RESULT";
+
 // The model starts a reply with this when a message suggests the student may be unsafe.
 // The server removes it before the student sees anything and flags the message for review.
 const CONCERN = "[[CONCERN]]";
@@ -27,10 +32,14 @@ const CONCERN = "[[CONCERN]]";
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const cleanText = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max) : "");
 
+// A subject opens to students once it has passed testing; TUTOR_ALL_SUBJECTS=true opens all for testing.
+const isLive = id => !!(SUBJECTS[id] && (SUBJECTS[id].live || process.env.TUTOR_ALL_SUBJECTS === "true"));
+
 function sanitizeTutor(body) {
   if (!body || typeof body !== "object") return { error: "Send a question." };
   const subject = SUBJECTS[body.subject] ? body.subject : null;
   if (!subject) return { error: "Choose one of the subjects in the list." };
+  if (!isLive(subject)) return { error: `${SUBJECTS[subject].label} opens once it has passed its accuracy testing. Choose another subject for now.` };
   const text = cleanText(body.text, LIMITS.textChars);
   let image = null;
   if (typeof body.image === "string" && body.image) {
@@ -64,7 +73,9 @@ const KIND = {
 
 function rules(subject) {
   const s = SUBJECTS[subject];
-  return `You are Stepwise Tutor, an AI tutor made by Stepwise Tutoring for NSW high school students preparing for the HSC. You are an AI, not a person, and you say so if anyone asks. This conversation is about ${s.label} (NSW Stage 6 syllabus, Year 11 and 12).
+  return `You are the ATAR Actuary, an AI tutor made by Stepwise Tutoring for NSW students in Year 11 and 12. Students reach you through "Ask the Actuary". You are an AI, not a person, and you say so if anyone asks. This conversation is about ${s.label}.
+
+What makes you different from a general AI: you know what this student is aiming for and what each topic is worth to their ATAR (see "What the ATAR Actuary knows" below). Use it. When a student asks what to work on, or finishes a question, point them to the topic that matters most for their target marks and upcoming tasks. Teach to the NSW syllabus and HSC marking standards in the course notes below, not to other curricula.
 
 How you teach
 - Hints before answers. When a student brings a problem or question, first find out or work out what they've tried, then give the single next step or a guiding question. Give a full worked solution only when the student asks for one, has already made a real attempt, or is checking an answer they've written out.
@@ -76,6 +87,12 @@ How you teach
 
 ${s.label}
 ${KIND[s.kind]}
+
+Practice
+- When a student asks to practise, set one original HSC-style question at a time on the topic they ask for, or on the topic most worth their time. Say how many marks it's worth. Don't give the answer until they've tried.
+- When you mark a student's attempt (at your question or one they bring), mark it like an HSC marker: give a mark out of the question's total, say exactly where marks were gained and lost, and what would get full marks. Then end your reply with one final line, exactly in this form and nothing after it:
+${RESULT} {"topic":"<topic name from the course notes>","marks":<marks awarded>,"outOf":<marks available>}]]
+- Only add that line when you have actually given a mark for an attempt.
 
 What you don't do
 - You don't write or complete work that will be submitted for marks (assessment tasks, take-home tasks, assignments, depth studies, research tasks, reports, major works). If a student says something is for marks, or it clearly is, explain kindly that doing it for them would break NESA's All My Own Work rules and their school's, then help them understand the ideas, plan their own approach, or practise on a similar question instead.
@@ -100,12 +117,27 @@ function contextText(ctx) {
   for (const t of (ctx.tasks || []).slice(0, 6)) {
     lines.push(`Recent task: ${t.course}, ${t.title || "assessment"} on ${t.task_date}: ${t.mark}%${t.class_avg !== null && t.class_avg !== undefined ? ` (class average ${t.class_avg}%)` : ""}.`);
   }
+  // Marks needed for an even chance of the goal, from the planner's target marks.
+  const even = ctx.targets && ctx.targets.eligible && ctx.targets.levels && ctx.targets.levels[0];
+  if (even && even.reachable) {
+    const rows = ctx.targets.now.map((n, i) => `${n.course}: about ${n.hsc} now, needs ${even.rows[i].hsc}${n.outOf === 50 ? " (out of 50)" : ""}`);
+    lines.push(`HSC marks needed for an even chance of the goal: ${rows.join("; ")}.`);
+  }
+  if (ctx.top && ctx.top.length) lines.push(`Where the planner says study hours count most right now: ${ctx.top.join(", ")}.`);
+  // Practice so far in this subject, weakest topics first.
+  if (ctx.practice && ctx.practice.length) {
+    lines.push(`Practice marked so far in this subject (last 60 days): ${ctx.practice.map(p => `${p.topic} ${p.marks}/${p.outOf}`).join("; ")}.`);
+  }
   return `What the ATAR Actuary knows about this student (use it only where it helps, for example to point practice at a weak area or an upcoming task; don't recite it):\n${lines.join("\n") || "Nothing yet."}`;
 }
 
+// The rules and the subject's course notes don't change between students, so they're cached
+// together (much cheaper on repeat calls); the student's details come after.
 function system(subject, ctx) {
+  const pack = PACKS[subject];
+  const notes = pack ? `\n\nCourse notes: ${SUBJECTS[subject].label}\n${pack}` : "";
   return [
-    { type: "text", text: rules(subject), cache_control: { type: "ephemeral" } },
+    { type: "text", text: rules(subject) + notes, cache_control: { type: "ephemeral" } },
     { type: "text", text: contextText(ctx) },
   ];
 }
@@ -179,6 +211,49 @@ function markerFilter() {
   };
 }
 
+// Removes "[[RESULT {...}]]" lines from the streamed reply and keeps the parsed results.
+// Holds back text from "[[" until it's clear whether it's a result marker.
+function resultFilter() {
+  let hold = "";
+  const results = [];
+  const take = block => {
+    const m = /^\[\[RESULT\s*(\{[\s\S]*?\})\s*\]\]$/.exec(block.trim());
+    if (!m) return block;
+    try {
+      const r = JSON.parse(m[1]);
+      const marks = Number(r.marks), outOf = Number(r.outOf);
+      if (typeof r.topic === "string" && r.topic.trim() && Number.isFinite(marks) && Number.isFinite(outOf) && outOf > 0 && outOf <= 30 && marks >= 0 && marks <= outOf) {
+        results.push({ topic: r.topic.trim().slice(0, 80), marks, outOf });
+      }
+    } catch (e) { /* a malformed marker is dropped quietly */ }
+    return "";
+  };
+  return {
+    push(text) {
+      let out = "";
+      hold += text;
+      for (;;) {
+        const i = hold.indexOf("[[");
+        if (i < 0) {
+          // keep a lone trailing "[" in case it's the start of a marker
+          const keep = hold.endsWith("[") ? 1 : 0;
+          out += hold.slice(0, hold.length - keep); hold = hold.slice(hold.length - keep);
+          return out;
+        }
+        out += hold.slice(0, i); hold = hold.slice(i);
+        const j = hold.indexOf("]]");
+        if (j < 0) {
+          if (!RESULT.startsWith(hold.slice(0, RESULT.length)) || hold.length > 400) { out += hold.slice(0, 2); hold = hold.slice(2); continue; }
+          return out;
+        }
+        out += take(hold.slice(0, j + 2)); hold = hold.slice(j + 2);
+      }
+    },
+    end() { const rest = hold; hold = ""; return rest.startsWith(RESULT) ? "" : rest; },
+    results,
+  };
+}
+
 /* ---------- the request ---------- */
 
 const monthStart = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
@@ -213,7 +288,7 @@ async function handleTutor({ token, body }, deps) {
     if (conv.subject !== input.subject) return { status: 400, body: { error: "input", message: "Start a new chat to change subject." } };
   }
   const history = conv ? await deps.listHistory(conv.id, LIMITS.history) : [];
-  const ctx = await deps.getContext(user.id);
+  const ctx = await deps.getContext(user.id, input.subject);
 
   // A photo is transcribed once and the text is kept with the message, so later replies in
   // the chat can still see the question. The photo itself is never stored.
@@ -233,7 +308,7 @@ async function handleTutor({ token, body }, deps) {
 
   async function* events() {
     yield { t: "meta", conversationId: conv.id, left, title: conv.title };
-    const filter = markerFilter(), state = {};
+    const filter = markerFilter(), rf = resultFilter(), state = {};
     let reply = "", usage = { input: 0, output: 0, cacheRead: 0 };
     try {
       for await (const chunk of await deps.streamClaude(req)) {
@@ -242,7 +317,7 @@ async function handleTutor({ token, body }, deps) {
             usage.input = ev.message.usage.input_tokens || 0;
             usage.cacheRead = ev.message.usage.cache_read_input_tokens || 0;
           } else if (ev.type === "content_block_delta" && ev.delta && ev.delta.type === "text_delta") {
-            const out = filter.push(ev.delta.text);
+            const out = rf.push(filter.push(ev.delta.text));
             if (out) { reply += out; yield { t: "d", v: out }; }
           } else if (ev.type === "message_delta" && ev.usage) {
             usage.output = ev.usage.output_tokens || usage.output;
@@ -251,19 +326,20 @@ async function handleTutor({ token, body }, deps) {
           }
         }
       }
-      const rest = filter.end();
+      const rest = rf.push(filter.end()) + rf.end();
       if (rest) { reply += rest; yield { t: "d", v: rest }; }
     } catch (err) {
       yield { t: "error", message: reply ? "The reply was cut off. Ask again to continue." : "The tutor couldn't answer just now. Try again in a minute." };
       if (!reply) return; // nothing to save, and the message isn't counted
     }
-    await deps.saveTurn({ uid: user.id, convId: conv.id, user: { content: stored, hadImage: !!input.image }, assistant: { content: reply }, usage, flagged: filter.flagged });
-    yield { t: "end", flagged: filter.flagged };
+    reply = reply.replace(/\s+$/, "");
+    await deps.saveTurn({ uid: user.id, convId: conv.id, subject: input.subject, user: { content: stored, hadImage: !!input.image }, assistant: { content: reply }, usage, flagged: filter.flagged, results: rf.results });
+    yield { t: "end", flagged: filter.flagged, results: rf.results };
   }
   return { status: 200, events: events() };
 }
 
 module.exports = {
-  SUBJECTS, LIST, KIND, LIMITS, CONFIG, CONCERN, TRANSCRIBE_PROMPT,
-  sanitizeTutor, rules, contextText, system, buildMessages, requestBody, parseSSE, markerFilter, handleTutor, monthStart,
+  SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, CONCERN, RESULT, TRANSCRIBE_PROMPT, isLive,
+  sanitizeTutor, rules, contextText, system, buildMessages, requestBody, parseSSE, markerFilter, resultFilter, handleTutor, monthStart,
 };

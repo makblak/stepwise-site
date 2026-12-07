@@ -44,7 +44,7 @@ window.StepwiseAPI = (function () {
       const { data } = await sb.from("plan_history").select("created_at, goal, p, median, lo, hi, inputs").order("created_at").limit(200);
       return data || [];
     },
-    // Stepwise Tutor: chats and messages are read straight from the database (own rows only).
+    // Ask the Actuary: chats and messages are read straight from the database (own rows only).
     async tutorChats() {
       if (!sb) return [];
       const { data } = await sb.from("tutor_conversations").select("id, subject, title, updated_at").order("updated_at", { ascending: false }).limit(60);
@@ -53,6 +53,13 @@ window.StepwiseAPI = (function () {
     async tutorMessages(id) {
       if (!sb) return [];
       const { data } = await sb.from("tutor_messages").select("role, content, had_image, created_at").eq("conversation_id", id).order("id").limit(200);
+      return data || [];
+    },
+    // Practice marks from Ask the Actuary, last 60 days.
+    async practice() {
+      if (!sb) return [];
+      const since = new Date(Date.now() - 60 * 864e5).toISOString();
+      const { data } = await sb.from("practice_results").select("subject, topic, marks, out_of, created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
       return data || [];
     },
     async tutorUsed() {

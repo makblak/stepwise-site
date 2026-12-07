@@ -589,12 +589,33 @@ ol.chats .none { color: var(--muted); font-size: 0.88rem; padding: 8px 10px; }
 .attach .x { position: absolute; top: -8px; right: -10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 50%; width: 26px; height: 26px; padding: 0; font-size: 1rem; }
 .disclose { font-size: 0.76rem; color: var(--muted); }
 @media (max-width: 760px) {
-  .tut { grid-template-columns: 1fr; height: calc(100dvh - 60px); padding-block: 10px; }
+  .tut { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - 60px); padding-block: 10px; }
+  .subj-pick { min-width: 0; flex: 1 1 0; }
+  .subj-pick select { width: 100%; text-overflow: ellipsis; }
   .side-toggle { display: inline-flex; }
-  .tut-side { position: fixed; z-index: 15; top: 0; bottom: 0; left: 0; width: min(300px, 86vw); background: var(--paper); border-right: 1px solid var(--rule); padding: max(16px, env(safe-area-inset-top, 0px)) 16px 16px; transform: translateX(-102%); transition: transform 0.2s ease; box-shadow: 0 0 40px rgba(0,0,0,0.25); }
-  .tut-side.open { transform: none; }
+  .tut-side { position: fixed; z-index: 15; top: 0; bottom: 0; left: 0; width: min(300px, 86vw); background: var(--paper); border-right: 1px solid var(--rule); padding: max(16px, env(safe-area-inset-top, 0px)) 16px 16px; transform: translateX(-102%); transition: transform 0.2s ease; }
+  .tut-side.open { transform: none; box-shadow: 0 0 40px rgba(0,0,0,0.25); }
   .bubble { max-width: 92%; }
   .tut-title { flex-basis: 100%; }
   .quick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .quick button { flex: none; }
+}
+
+/* Plan / Ask the Actuary tabs: one product, two views */
+.tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; }
+.bar nav .tabs a { padding: 4px 12px; border-radius: 999px; font-weight: 600; }
+.bar nav .tabs a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+@media (max-width: 440px) { .bar nav .tabs a { padding: 4px 9px; } }
+table.need td.go, table.prac td:last-child { text-align: right; vertical-align: middle; }
+@media (max-width: 640px) { table.need td.go { grid-column: 1 / -1; text-align: left; } table.need td.go:empty { display: none; } }
+.bubble .logged { margin-top: 10px; font-size: 0.8rem; font-weight: 600; color: var(--good); }
+.thread .empty .runrow { margin-top: 6px; }
+/* Planner and tutor headers: on phones the Plan / Ask tabs drop to their own row so the account buttons stay on screen. */
+@media (max-width: 640px) {
+  .bar .wrap:has(.tabs) { flex-wrap: wrap; row-gap: 10px; }
+  .bar .wrap:has(.tabs) .acct { margin-left: auto; }
+  .bar .wrap:has(.tabs) nav { order: 3; width: 100%; margin-left: 0; justify-content: space-between; }
+  .bar .wrap:has(.tabs) nav .tabs { flex: 1; }
+  .bar .wrap:has(.tabs) nav .tabs a { flex: 1; text-align: center; }
+  .tut { height: calc(100dvh - 108px); }
 }

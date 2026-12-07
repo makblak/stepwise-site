@@ -114,7 +114,7 @@ revoke all on public.guest_runs from anon, authenticated;
 grant all on public.guest_runs to service_role;
 
 -- ---------------------------------------------------------------------------
--- Stepwise Tutor (Dec 2026): the Pro AI tutor. Safe to run again.
+-- Ask the Actuary (Dec 2026): the ATAR Actuary's AI tutor (Pro). Safe to run again.
 -- Photos are never stored; a text transcription is kept with the message instead.
 -- Students (and parents signed in to the same account) can read their own chats;
 -- only the server writes.
@@ -157,6 +157,25 @@ create policy "read own tutor messages" on public.tutor_messages for select usin
 grant select on public.tutor_conversations, public.tutor_messages to authenticated;
 grant all on public.tutor_conversations, public.tutor_messages to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- Practice marks the tutor gives (one row per marked attempt). They feed the planner's
+-- practice panel and help the tutor aim at weak topics. Server writes; students read their own.
+create table if not exists public.practice_results (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  conversation_id bigint references public.tutor_conversations (id) on delete set null,
+  subject text not null check (char_length(subject) <= 40),
+  topic text not null check (char_length(topic) <= 80),
+  marks numeric not null check (marks >= 0),
+  out_of numeric not null check (out_of > 0 and out_of <= 30 and marks <= out_of),
+  created_at timestamptz not null default now()
+);
+create index if not exists practice_user_subject on public.practice_results (user_id, subject, created_at desc);
+alter table public.practice_results enable row level security;
+drop policy if exists "read own practice" on public.practice_results;
+create policy "read own practice" on public.practice_results for select using (auth.uid() = user_id);
+grant select on public.practice_results to authenticated;
+grant all on public.practice_results to service_role;
 
 -- Monthly AI cost check (run in the SQL editor): tokens per month, all students.
 -- select date_trunc('month', created_at) m, sum(input_tokens) input, sum(cache_read_tokens) cached, sum(output_tokens) output

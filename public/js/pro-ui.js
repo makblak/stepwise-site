@@ -261,7 +261,7 @@ window.StepwisePro = (function () {
     const recentChats = (chats || []).filter(c => new Date(c.updated_at).getTime() >= monthAgo);
     const bySubj = Object.entries(recentChats.reduce((m, c) => { m[c.subject] = (m[c.subject] || 0) + 1; return m; }, {})).map(([k, n]) => `${SUBJ[k] || k} ${n}`).join(", ");
     const tutor = recentChats.length
-      ? `<section><h2>Stepwise Tutor in the last 30 days</h2><p>${recentChats.length} chat${recentChats.length === 1 ? "" : "s"}: ${esc(bySubj)}.</p><ul>${recentChats.slice(0, 8).map(c => `<li>${fmtDate(c.updated_at)}, ${esc(SUBJ[c.subject] || "")}: ${esc(c.title)}</li>`).join("")}</ul></section>`
+      ? `<section><h2>Ask the Actuary in the last 30 days</h2><p>${recentChats.length} chat${recentChats.length === 1 ? "" : "s"}: ${esc(bySubj)}.</p><ul>${recentChats.slice(0, 8).map(c => `<li>${fmtDate(c.updated_at)}, ${esc(SUBJ[c.subject] || "")}: ${esc(c.title)}</li>`).join("")}</ul></section>`
       : "";
     const trend = (history || []).slice(-4).map(h => `<li>${fmtDate(h.created_at)}: ${pct(Number(h.p))} chance of ${f2(h.goal)}, middle estimate ${f2(h.median)}</li>`).join("");
 

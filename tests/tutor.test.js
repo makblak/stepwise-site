@@ -65,7 +65,7 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("new chat titled from the question", d.st.created[0].title === "How do I find Kc?");
   const req = d.st.requests[0];
   ok("uses adaptive thinking and streaming", req.thinking.type === "adaptive" && req.stream === true && !("temperature" in req));
-  ok("rules cached, student context separate", req.system[0].cache_control && /Module 5 test/.test(req.system[1].text) && !/Module 5/.test(req.system[0].text));
+  ok("rules cached, student context separate", req.system[0].cache_control && /Module 5 test/.test(req.system[1].text) && !/Module 5 test/.test(req.system[0].text));
   ok("history starts with the student and alternates", req.messages[0].role === "user" && req.messages.every((m, i) => i === 0 || m.role !== req.messages[i - 1].role));
   ok("chemistry rules name the subject", /Chemistry/.test(req.system[0].text));
 
@@ -104,7 +104,7 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("an API error before any text: friendly error, nothing saved or counted", evs.some(e => e.t === "error") && d.st.saved.length === 0);
   d = fakeDeps({ reply: ["Step 1: "], opts: { error: true } });
   evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "..." } }, d));
-  ok("an error mid-reply keeps what arrived", /cut off/.test(evs.find(e => e.t === "error").message) && d.st.saved[0].assistant.content === "Step 1: ");
+  ok("an error mid-reply keeps what arrived", /cut off/.test(evs.find(e => e.t === "error").message) && d.st.saved[0].assistant.content === "Step 1:");
 
   /* rules text */
   const rules = T.rules("mathematics-advanced");
@@ -124,6 +124,36 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("major-work subjects: never make any part of it", /major work/.test(T.rules("visual-arts")) && /never design, write, compose, make or document/.test(T.rules("society-and-culture")));
   ok("changing figures: says to check the latest", /RBA, ABS/.test(T.rules("economics")));
   ok("planner names map to tutor subjects", TS.fromCourse("PDH&PE") === "pdhpe" && TS.fromCourse("Mathematics Extension 2") === "mathematics-extension-2" && TS.fromCourse("Dance") === null);
+  /* live subjects and course notes */
+  r = await T.handleTutor({ token: "good", body: { subject: "biology", text: "hi" } }, fakeDeps());
+  ok("a subject that hasn't passed testing is refused", r.status === 400 && /opens once/.test(r.body.message));
+  process.env.TUTOR_ALL_SUBJECTS = "true";
+  r = await T.handleTutor({ token: "good", body: { subject: "biology", text: "hi" } }, fakeDeps());
+  ok("TUTOR_ALL_SUBJECTS opens every subject for testing", r.status === 200);
+  delete process.env.TUTOR_ALL_SUBJECTS;
+  const liveIds = T.LIST.filter(x => x.live).map(x => x.id);
+  ok("every live subject has course notes", liveIds.length >= 6 && liveIds.every(id => T.PACKS[id] && T.PACKS[id].length > 2000));
+  ok("course notes go in the cached block", T.system("chemistry", null)[0].text.includes("Module 5 Equilibrium") && T.system("chemistry", null)[0].cache_control);
+  ok("cached block is long enough to cache (over 1,024 tokens)", liveIds.every(id => T.system(id, null)[0].text.length / 4 > 1100));
+  ok("economics notes separate the 2027 Year 12 and Year 11 syllabuses", /2009/.test(T.PACKS.economics) && /2025/.test(T.PACKS.economics));
+  ok("maths notes are for the 2024 syllabus", ["mathematics-standard-2", "mathematics-advanced", "mathematics-extension-1", "mathematics-extension-2"].every(id => /\(2024\)/.test(T.PACKS[id])));
+  ok("rules: the tutor is the ATAR Actuary and uses the student's targets", /You are the ATAR Actuary/.test(T.rules("chemistry")) && /what each topic is worth to their ATAR/.test(T.rules("chemistry")));
+
+  /* practice results */
+  d = fakeDeps({ reply: ["**2 out of 3.** Good substitution.\n\n[", "[RESULT {\"topic\":\"Integration by", " substitution\",\"marks\":2,\"outOf\":3}]", "]"], opts: { cut: 5 } });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-extension-1", text: "Check my answer" } }, d));
+  ok("result marker never reaches the student", !text(evs).includes("[[") && !text(evs).includes("RESULT") && text(evs).startsWith("**2 out of 3.**"));
+  ok("result captured, saved with the subject, and sent to the page", d.st.saved[0].results.length === 1 && d.st.saved[0].results[0].marks === 2 && d.st.saved[0].subject === "mathematics-extension-1" && evs.slice(-1)[0].results[0].topic === "Integration by substitution");
+  ok("saved reply has no trailing marker or whitespace", !/\s$/.test(d.st.saved[0].assistant.content));
+  d = fakeDeps({ reply: ["Marked. [[RESULT {\"topic\":\"X\",\"marks\":5,\"outOf\":3}]]"] });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "..." } }, d));
+  ok("impossible marks (5 out of 3) are dropped", d.st.saved[0].results.length === 0 && !text(evs).includes("RESULT"));
+  d = fakeDeps({ reply: ["Use [[x]] brackets [like this] and a[i]."] });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "..." } }, d));
+  ok("ordinary brackets pass through untouched", text(evs) === "Use [[x]] brackets [like this] and a[i].");
+  const ctxText = T.contextText({ goal: 95, targets: { eligible: true, now: [{ course: "Chemistry", hsc: 84, outOf: 100 }], levels: [{ reachable: true, rows: [{ hsc: 89 }] }] }, top: ["Chemistry"], practice: [{ topic: "Kc", marks: 3, outOf: 7 }] });
+  ok("context gives the tutor target marks, priorities and weak topics", /Chemistry: about 84 now, needs 89/.test(ctxText) && /count most right now: Chemistry/.test(ctxText) && /Kc 3\/7/.test(ctxText));
+
   ok("no context: says so", /No ATAR Actuary results/.test(T.contextText(null)));
 
   console.log(fails ? `\n${fails} check(s) failed` : "\nAll checks passed");

@@ -3,6 +3,7 @@
 // Uses Netlify's streaming functions so long answers aren't cut off by the normal time limit.
 import server from "./_lib/server.js";
 import core from "./_lib/tutor-core.js";
+import goals from "./_lib/goals.js";
 
 const { db, bearer, userFromToken, isPro } = server;
 const API = "https://api.anthropic.com/v1/messages";
@@ -51,26 +52,51 @@ const deps = {
       .order("id", { ascending: false }).limit(n);
     return (data || []).reverse();
   },
-  async getContext(uid) {
-    const [{ data: h }, { data: tasks }] = await Promise.all([
+  // What the planner knows: latest result, target marks, recent tasks and practice in this subject.
+  async getContext(uid, subject) {
+    const since = new Date(Date.now() - 60 * 864e5).toISOString();
+    const [{ data: h }, { data: tasks }, { data: practice }] = await Promise.all([
       db().from("plan_history").select("goal, p, median, inputs").eq("user_id", uid).order("created_at", { ascending: false }).limit(1),
       db().from("assessments").select("course, title, task_date, mark, class_avg").eq("user_id", uid).order("task_date", { ascending: false }).limit(6),
+      db().from("practice_results").select("topic, marks, out_of").eq("user_id", uid).eq("subject", subject).gte("created_at", since).limit(500),
     ]);
     const last = h && h[0];
-    if (!last && !(tasks && tasks.length)) return null;
+    // Practice totals by topic, weakest first.
+    const byTopic = {};
+    for (const r of practice || []) {
+      const t = byTopic[r.topic] || (byTopic[r.topic] = { topic: r.topic, marks: 0, outOf: 0 });
+      t.marks += Number(r.marks); t.outOf += Number(r.out_of);
+    }
+    const prac = Object.values(byTopic).sort((a, b) => a.marks / a.outOf - b.marks / b.outOf).slice(0, 8);
+    if (!last && !(tasks && tasks.length) && !prac.length) return null;
+    let targets = null, top = [];
+    if (last && last.inputs && last.inputs.subjects) {
+      try {
+        targets = goals.targetMarks({ ...last.inputs, goal: Number(last.goal) });
+        // Subjects with the biggest gap to an even chance come first.
+        const even = targets && targets.eligible && targets.levels[0];
+        if (even && even.reachable) top = targets.now.map((n, i) => ({ c: n.course, gap: (even.rows[i].hsc - n.hsc) * (n.outOf === 50 ? 2 : 1) }))
+          .filter(x => x.gap > 0).sort((a, b) => b.gap - a.gap).slice(0, 3).map(x => x.c);
+      } catch (e) { console.error("targets", e); }
+    }
     return {
       yearLevel: last && last.inputs && last.inputs.yearLevel, goal: last && Number(last.goal),
       p: last ? Number(last.p) : undefined, median: last && Number(last.median),
       subjects: last && last.inputs && (last.inputs.subjects || []).map(s => s.course), tasks: tasks || [],
+      targets, top, practice: prac,
     };
   },
-  async saveTurn({ uid, convId, user, assistant, usage, flagged }) {
+  async saveTurn({ uid, convId, subject, user, assistant, usage, flagged, results }) {
     const { error } = await db().from("tutor_messages").insert([
       { conversation_id: convId, user_id: uid, role: "user", content: user.content, had_image: user.hadImage },
       { conversation_id: convId, user_id: uid, role: "assistant", content: assistant.content, flagged,
         input_tokens: usage.input, output_tokens: usage.output, cache_read_tokens: usage.cacheRead },
     ]);
     if (error) throw error;
+    if (results && results.length) {
+      const { error: e2 } = await db().from("practice_results").insert(results.map(r => ({ user_id: uid, conversation_id: convId, subject, topic: r.topic, marks: r.marks, out_of: r.outOf })));
+      if (e2) console.error("practice_results", e2);
+    }
     await db().from("tutor_conversations").update({ updated_at: new Date().toISOString(), flagged: flagged || undefined }).eq("id", convId);
     if (flagged) await alertConcern(convId);
   },
@@ -101,9 +127,9 @@ async function alertConcern(convId) {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "Stepwise Tutor <noreply@stepwisetutoring.au>", to: [to],
-        subject: "Tutor chat flagged for review",
-        text: `A Stepwise Tutor reply included safety information. Review conversation ${convId} in Supabase (table tutor_conversations, flagged = true) today.`,
+        from: "ATAR Actuary <noreply@stepwisetutoring.au>", to: [to],
+        subject: "Ask the Actuary chat flagged for review",
+        text: `An Ask the Actuary reply included safety information. Review conversation ${convId} in Supabase (table tutor_conversations, flagged = true) today.`,
       }),
     });
   } catch (e) { console.error("alert failed", e); }

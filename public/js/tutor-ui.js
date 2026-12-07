@@ -1,4 +1,4 @@
-// Stepwise Tutor page: account, chats, streaming replies, photos.
+// Ask the Actuary: the ATAR Actuary's tutor page. Account, chats, streaming replies, photos, practice.
 (function () {
   const api = window.StepwiseAPI, R = window.StepwiseRender;
   const $ = id => document.getElementById(id);
@@ -54,12 +54,19 @@
       const last = h && h[h.length - 1];
       mine = [...new Set(((last && last.inputs && last.inputs.subjects) || []).map(x => TS.fromCourse(x.course)).filter(Boolean))];
     } catch (e) { /* no history yet */ }
-    const opt = s => `<option value="${s.id}">${R.esc(s.label)}</option>`;
+    const opt = s => `<option value="${s.id}"${s.live || window.STEPWISE_PREVIEW_ALL ? "" : " disabled"}>${R.esc(s.label)}${s.live ? "" : " (opening soon)"}</option>`;
+    mine = mine.filter(id => TS.byId[id].live);
     let html = mine.length ? `<optgroup label="Your subjects">${mine.map(id => opt(TS.byId[id])).join("")}</optgroup>` : "";
     const groups = [...new Set(TS.SUBJECTS.map(s => s.group))];
     html += groups.map(g => `<optgroup label="${R.esc(g)}">${TS.SUBJECTS.filter(s => s.group === g && !mine.includes(s.id)).map(opt).join("")}</optgroup>`).join("");
     $("subjPick").innerHTML = html;
-    setSubject(mine[0] || state.subject, false);
+    const want = new URLSearchParams(location.search).get("subject");
+    setSubject(want && TS.byId[want] && TS.byId[want].live ? want : mine[0] || state.subject, false);
+    if (new URLSearchParams(location.search).get("start") === "practice" && !startedFromLink) {
+      startedFromLink = true;
+      $("text").value = `Give me an HSC-style practice question in ${label(state.subject)} on the topic most worth my time for my target marks.`;
+      autosize(); $("text").focus();
+    }
   }
   function setSubject(s, locked) {
     state.subject = s;
@@ -93,6 +100,8 @@
     closeSide();
   }
   const emptyEl = $("empty");
+  let startedFromLink = false;
+  $("startPractice").addEventListener("click", () => send(`Give me an HSC-style practice question in ${label(state.subject)} on the topic most worth my time for my target marks.`));
 
   /* ---------- messages ---------- */
   function addBubble(role, content, hadImage, imgSrc) {
@@ -129,7 +138,7 @@
     $("text").value = ""; autosize(); clearImage();
     const bubble = addBubble("assistant", "");
     scrollDown();
-    let reply = "", frame = 0, failed = null;
+    let reply = "", frame = 0, failed = null, results = [];
     const paint = () => { frame = 0; const stick = nearBottom(); bubble.innerHTML = R.render(reply) || bubble.innerHTML; if (stick) scrollDown(); };
     try {
       const res = await api.tutor({ subject: state.subject, text, image, conversationId: state.conv ? state.conv.id : null }, ev => {
@@ -142,6 +151,7 @@
           reply += ev.v;
           if (!frame) frame = requestAnimationFrame(paint);
         } else if (ev.t === "error") failed = ev.message;
+        else if (ev.t === "end" && ev.results && ev.results.length) results = ev.results;
       });
       if (res.status !== 200) failed = (res.data && res.data.message) || "The tutor couldn't answer just now. Try again in a minute.";
       if (res.status === 401) openSignin("Your sign-in has expired. Enter your email to get a new link.");
@@ -153,6 +163,12 @@
     if (failed) {
       if (!reply) bubble.closest(".msg-row").remove();
       $("tutMsg").textContent = failed; $("tutMsg").className = "msg err";
+    }
+    if (results.length) {
+      const chip = document.createElement("p");
+      chip.className = "logged";
+      chip.textContent = results.map(r => `Recorded in your plan: ${r.topic}, ${r.marks}/${r.outOf}`).join(" · ");
+      bubble.appendChild(chip);
     }
     $("quick").hidden = !reply;
     state.sending = false; $("send").disabled = false;

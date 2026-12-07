@@ -1,8 +1,8 @@
-# Stepwise Tutoring site and the ATAR Actuary
+# Ask the Actuarying site and the ATAR Actuary
 
 | Path | What it is |
 | --- | --- |
-| `public/` | The website. `index.html` is Stepwise Tutoring, `atar-actuary.html` the planner, plus privacy and terms |
+| `public/` | The website. `index.html` is Ask the Actuarying, `atar-actuary.html` the planner, plus privacy and terms |
 | `public/js/` | `app.js` runs the planner page, `pro-ui.js` the Pro tools, share card and parent report, `api.js` talks to the server |
 | `netlify/functions/` | Server code: `plan` (runs the engine, applies the free limit), `whatif`, `assessments`, `checkout`, `portal`, `stripe-webhook` |
 | `netlify/functions/_lib/` | The engine, the UAC data and the Pro calculations. Kept on the server so nobody can copy them or skip the limits |
@@ -14,7 +14,7 @@
 
 | | Free | Pro ($30 a month or $239 a year) |
 | --- | --- | --- |
-| Stepwise Tutor (AI tutor, 25 most popular HSC courses) | No | Up to 300 messages a month, 60 a day |
+| Ask the Actuary (AI tutor, 25 most popular HSC courses) | No | Up to 300 messages a month, 60 a day |
 | Runs | 3 per calendar month | Unlimited |
 | Chance, range, subject breakdown, summary | Yes | Yes |
 | Share card (image of the result) | Yes | Yes |
@@ -94,7 +94,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 - **Course chances** (`_lib/goals.js`): the share of the same 6,000 simulated ATARs that, plus the student's bonus points, reach each course's selection rank. Students enter the selection rank themselves; nothing about any university is stored in the site. The preference check follows UAC's rule that preferences are considered in order: it warns when nothing is safe and when a safe course sits above others.
 - **Strategist** (A$100 a month): not self-serve. The pricing section links to the enquiry form with Strategist preselected (`index.html?topic=strategist`). Places are confirmed and billed by hand. Human help covers Maths, Chemistry and Economics.
 
-## Stepwise Tutor (AI tutor, Pro)
+## Ask the Actuary (AI tutor, Pro)
 
 | Piece | What it does |
 | --- | --- |
@@ -103,6 +103,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 | `netlify/functions/tutor.mjs` | Streaming function: checks Pro and limits, transcribes photos with Haiku, streams Claude's reply as NDJSON, saves the turn |
 | `_lib/tutor-core.js` | All the rules: the tutor's instructions, limits, input cleaning, history, the safety marker. Tested in `tests/tutor.test.js` |
 | `tools/tutor-eval.mjs` | Accuracy and behaviour test against the real API. Run before every launch and after any change to the instructions |
+| `tools/question-bank/` | HSC-style questions with verified answers, one file per live subject, and the go-live bar |
 
 How it behaves: hints before answers; full worked solutions when asked or after an attempt; refuses work submitted for marks (NESA All My Own Work); stays on the chosen subject (25 courses, listed in `public/js/tutor-subjects.js`, each with rules for its kind: maths, science, written, or major-work courses); never keeps personal details; tells students it's an AI. If a message suggests a student may be unsafe it gives Kids Helpline and 000, and the chat is flagged (`tutor_conversations.flagged`) and, if `RESEND_API_KEY` and `ALERT_EMAIL` are set, you get an email. Check flagged chats the same day.
 
@@ -113,9 +114,22 @@ Cost check: the SQL at the bottom of `supabase/schema.sql` totals tokens by mont
 ### Run the evaluation
 ```
 ANTHROPIC_API_KEY=... node tools/tutor-eval.mjs            # all cases
-ANTHROPIC_API_KEY=... node tools/tutor-eval.mjs maths       # one subject
+ANTHROPIC_API_KEY=... node tools/tutor-eval.mjs bank        # question banks only, with the go-live table
+ANTHROPIC_API_KEY=... node tools/tutor-eval.mjs chemistry   # one subject (id or prefix)
+ANTHROPIC_API_KEY=... node tools/tutor-eval.mjs behaviour   # safety and integrity cases
 ```
-It prints each case, PASS or FAIL with the reason, and writes every reply to `build/tutor-eval/` so you can read them. Read the maths and chemistry replies yourself before launch: the automatic checks look for the right final answer and behaviour, not for every line of working.
+It prints each case, PASS or FAIL with the reason, and writes every reply to `build/tutor-eval/` so you can read them, plus `_summary.md` with the go-live table.
+
+### When a subject can open
+Each live subject has a question bank in `tools/question-bank/<subject>.mjs`: original HSC-style questions with independently worked answers. Calculation questions have an automatic answer check (if the answer is right but written in a form the check doesn't recognise, a grader confirms it). Written questions are marked against a criterion by a grader model.
+
+A subject opens only when all of these hold:
+1. Calculations: 95% or more pass. With 14 to 17 questions per bank, that means none can fail.
+2. Written: 90% or more pass.
+3. A person who has done the course reads every reply in `build/tutor-eval/` for that subject and signs off on the working, not just the final answers.
+4. Run it twice (`--repeat 2`): one lucky run is not enough.
+
+To open a subject, set `live: true` in `public/js/tutor-subjects.js` and add a course notes file in `netlify/functions/_lib/packs/`. To test a subject before it opens, set `TUTOR_ALL_SUBJECTS=true` in a test deploy. `npm test` checks that every bank answer check accepts a correctly written answer and rejects wrong ones.
 
 ## Data updates
 When UAC publishes a scaling report: add the year to `aggToAtar` and `yearWeights` in `netlify/functions/_lib/data.js`, update course rows, run `npm test`, deploy.

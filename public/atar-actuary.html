@@ -20,8 +20,8 @@
       ATAR Actuary
     </a>
     <nav aria-label="Main">
-      <a href="#pricing">Pricing</a>
-      <a href="tutor.html">AI Tutor</a>
+      <span class="tabs" aria-label="ATAR Actuary"><a href="atar-actuary.html" aria-current="page">Plan</a><a href="tutor.html">Ask the Actuary</a></span>
+      <a class="wide" href="#pricing">Pricing</a>
       <a class="mid" href="index.html">Stepwise Tutoring</a>
       <a class="wide" href="https://www.instagram.com/stepwise.tutoring/" rel="noopener">@stepwise.tutoring</a>
     </nav>
@@ -115,7 +115,7 @@
         <p class="combined" id="needSummary"></p>
         <div class="scroll">
           <table class="bd need" aria-label="Marks needed for your goal">
-            <thead><tr><th>Subject</th><th class="n">Now</th><th class="n">Even chance</th><th class="n">Strong chance</th></tr></thead>
+            <thead><tr><th>Subject</th><th class="n">Now</th><th class="n">Even chance</th><th class="n">Strong chance</th><th><span class="sr">Practise</span></th></tr></thead>
             <tbody id="needRows"></tbody>
           </table>
         </div>
@@ -129,6 +129,18 @@
         </ol>
         <div class="unlock"><span>Pro works backwards from your goal: the HSC mark, school rank and task mark you need in every subject.</span><button class="btn go small" type="button" data-upgrade="month">Get Pro</button></div>
       </div>
+    </div>
+  </section>
+
+  <section class="block" id="pracSec" aria-labelledby="h-prac">
+    <div class="wrap">
+      <h2 id="h-prac">Practice with the Actuary</h2>
+      <p class="intro">Ask the Actuary sets HSC-style questions on the topics your targets need, marks your answers like an HSC marker, and records every mark here. Your weakest topics go to the top, and the tutor aims your next session at them.</p>
+      <div data-pro hidden>
+        <div class="scroll"><table class="bd prac" aria-label="Practice marks"><thead><tr><th>Subject</th><th class="n">Marks, last 60 days</th><th>Weakest topics</th><th></th></tr></thead><tbody id="pracRows"></tbody></table></div>
+        <p class="intro small">Practice marks show where you're strong and weak. They don't change your forecast, which is built only from school marks and ranks.</p>
+      </div>
+      <div class="unlock" data-free><span>Pro includes Ask the Actuary: an AI tutor for your subjects that sets and marks HSC-style practice aimed at the marks you need.</span><button class="btn go small" type="button" data-upgrade="month">Get Pro</button></div>
     </div>
   </section>
 
@@ -247,7 +259,7 @@
           <tbody>
             <tr><td>Chance of reaching your goal, and your likely ATAR range</td><td>First run with no sign-in, then 3 runs a month</td><td class="pro yes">Unlimited</td></tr>
             <tr><td>Likely HSC and scaled mark in each subject, with a plain-English summary</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
-            <tr><td><a href="tutor.html">Stepwise Tutor</a>: an AI tutor for the 25 most popular HSC subjects that gives hints before answers, reads photos of your working and gives feedback on your drafts</td><td class="no">No</td><td class="pro yes">Up to 300 messages a month</td></tr>
+            <tr><td><a href="tutor.html">Ask the Actuary</a>: an AI tutor that knows your goal and target marks, sets and marks HSC-style practice, reads photos of your working and gives feedback on your drafts</td><td class="no">No</td><td class="pro yes">Up to 300 messages a month</td></tr>
             <tr><td>Chance of getting into the courses you want</td><td>Your first course</td><td class="pro yes">Up to five, with a check on their order</td></tr>
             <tr><td>The marks you need: HSC mark, school rank and task mark in each subject</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
             <tr><td>Share card of your result</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
@@ -274,7 +286,7 @@
             <li>Your target marks, course chances and hour plan reviewed after every task you get back.</li>
             <li>Up to 8 written questions a month in Maths, Chemistry or Economics, answered by your strategist within two school days, with a parent copied in.</li>
             <li>Big calls made with you: dropping or adding a subject, where to put extra hours before trials, how to order your preferences.</li>
-            <li>Pro included, with Stepwise Tutor.</li>
+            <li>Pro included, with Ask the Actuary.</li>
           </ul>
         </div>
         <div class="strat-buy">
@@ -336,6 +348,7 @@
 <script src="js/tutor-subjects.js"></script>
 <script src="js/pro-ui.js"></script>
 <script src="js/goals-ui.js"></script>
+<script src="js/practice-ui.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

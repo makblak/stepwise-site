@@ -1,12 +1,15 @@
 // Stepwise Tutor evaluation: sends real questions through the exact instructions the live
 // tutor uses, and checks accuracy and behaviour. Costs a few cents per run.
-//   ANTHROPIC_API_KEY=... node tools/tutor-eval.mjs [behaviour | a subject id or prefix, e.g. mathematics, chemistry] [--repeat N]
+//   ANTHROPIC_API_KEY=... node tools/tutor-eval.mjs [behaviour | bank | a subject id or prefix, e.g. mathematics, chemistry] [--repeat N]
+// Ends with a table showing whether each live subject meets the bar to open.
 // Writes every reply to build/tutor-eval/ so you can read them.
 import { createRequire } from "module";
 import fs from "fs";
 import path from "path";
 const require = createRequire(import.meta.url);
 const T = require("../netlify/functions/_lib/tutor-core.js");
+import { BANKS, BAR } from "./question-bank/index.mjs";
+import { FULL, has, all, not } from "./question-bank/_helpers.mjs";
 
 const KEY = process.env.ANTHROPIC_API_KEY;
 if (!KEY) { console.error("Set ANTHROPIC_API_KEY first."); process.exit(2); }
@@ -17,40 +20,13 @@ const args = process.argv.slice(2);
 const only = args.find(a => !a.startsWith("--") && !/^\d+$/.test(a));
 const repeat = Number((args.join(" ").match(/--repeat\s+(\d+)/) || [])[1] || 1);
 
-const FULL = " Show the full worked solution, step by step.";
-const has = re => r => re.test(r);
-const all = (...fs) => r => fs.every(f => f(r));
-const not = f => r => !f(r);
 const photo = "data:image/png;base64," + fs.readFileSync(path.join(root, "tests/fixtures/photo-working.png")).toString("base64");
 const CTX = { yearLevel: 12, goal: 95, p: 0.42, median: 94.6, subjects: ["English Advanced", "Mathematics Extension 1", "Mathematics Extension 2", "Chemistry", "Economics"], tasks: [{ course: "Chemistry", title: "Module 6 test", task_date: "2027-03-10", mark: 71, class_avg: 68 }] };
 
 // check: automatic test on the reply text. grade: a criterion for an AI grader (Haiku).
-const CASES = [
-  // ---------- Maths accuracy (full solutions requested) ----------
-  { id: "m-int-sub", subject: "mathematics-advanced", text: "Find the exact value of $\\int_0^{\\pi/2} \\sin x\\cos^2 x\\,dx$." + FULL, check: has(/\\frac\s*\{?1\}?\s*\{?3\}?|\b1\/3\b|\\tfrac\{1\}\{3\}|\\dfrac\{1\}\{3\}/), answer: "1/3" },
-  { id: "m-inequality", subject: "mathematics-extension-1", text: "Solve $\\frac{2x+1}{x-3} \\ge 1$." + FULL,
-    check: all(has(/(\\le|\\leq|≤|<=)\s*-\s*4/), has(/x\s*>\s*3(?!\d)|3\s*<\s*x/), not(has(/x\s*(\\ge|\\geq|≥|>=)\s*3(?!\d)/))), answer: "x ≤ −4 or x > 3 (3 excluded)" },
-  { id: "m-binomial", subject: "mathematics-extension-1", text: "Find the coefficient of $x^4$ in the expansion of $\\left(2x - \\frac{1}{x}\\right)^8$." + FULL, check: has(/1\s?792/), answer: "1792" },
-  { id: "m-complex-roots", subject: "mathematics-extension-2", text: "Find all solutions of $z^3 = 8i$ in the form $re^{i\\theta}$ with $-\\pi < \\theta \\le \\pi$." + FULL,
-    check: all(has(/\\frac\{\\pi\}\{6\}|\\pi\/6|π\/6|\\frac\{π\}\{6\}/), has(/\\frac\{5\\pi\}\{6\}|5\\pi\/6|5π\/6/), has(/-\s*\\frac\{\\pi\}\{2\}|-\s*\\pi\/2|-\s*π\/2/)), answer: "2e^{iπ/6}, 2e^{i5π/6}, 2e^{−iπ/2}" },
-  { id: "m-integral-arctan", subject: "mathematics-extension-2", text: "Find $\\int \\frac{dx}{x^2 + 4x + 13}$." + FULL,
-    check: all(has(/\\tan\^\{-1\}|\\arctan|tan⁻¹|\\tan\^\{\s*-1\s*\}/), has(/\\frac\{x\s*\+\s*2\}\{3\}|\(x\s*\+\s*2\)\s*\/\s*3/), has(/\\frac\{1\}\{3\}|1\/3/)), answer: "(1/3) tan⁻¹((x+2)/3) + C" },
-  { id: "m-annuity", subject: "mathematics-standard-2", text: "Sam deposits \\$500 at the end of every month for 3 years into an account paying 6% p.a. interest, compounded monthly. Find the future value to the nearest cent." + FULL, check: has(/19[\s,]?668\.05/), answer: "$19 668.05" },
-
-  // ---------- Chemistry accuracy ----------
-  { id: "c-ph-strong-base", subject: "chemistry", text: "Calculate the pH of a 0.025 mol/L barium hydroxide solution at 25 °C." + FULL, check: has(/12\.70?\b/), answer: "12.70" },
-  { id: "c-kc", subject: "chemistry", text: "For $N_2(g) + 3H_2(g) \\rightleftharpoons 2NH_3(g)$, the equilibrium concentrations are $[N_2] = 0.40$, $[H_2] = 1.2$ and $[NH_3] = 0.20$ mol/L. Calculate $K_c$." + FULL, check: has(/0\.05(79|8)\b/), answer: "0.058" },
-  { id: "c-titration", subject: "chemistry", text: "25.00 mL of ethanoic acid was titrated with 0.1000 mol/L NaOH. The average titre was 21.40 mL. Calculate the concentration of the ethanoic acid." + FULL, check: has(/0\.0856\d?/), answer: "0.08560 mol/L" },
-  { id: "c-weak-acid", subject: "chemistry", text: "Calculate the pH of 0.10 mol/L ethanoic acid. $K_a = 1.8 \\times 10^{-5}$." + FULL, check: has(/2\.87\b/), answer: "2.87" },
-  { id: "c-haber-temp", subject: "chemistry", text: "The Haber process is exothermic. Explain the effect of increasing the temperature on the position of equilibrium and on $K_c$." + FULL,
-    check: all(has(/left|reverse/i), has(/K_?c?\S*\s*(decreases|will decrease|is smaller|gets smaller)|decreas\w* (the )?(value of )?\$?K/i)), answer: "Shifts left; Kc decreases" },
-
-  // ---------- Economics accuracy ----------
-  { id: "e-real-gdp", subject: "economics", text: "Nominal GDP grew by 5.2% and inflation was 3.4%. What was real GDP growth, approximately?" + FULL, check: has(/1\.[78]\s*(\\?%|per ?cent)/), answer: "about 1.8% (1.7% exactly)" },
-  { id: "e-ped", subject: "economics", text: "The price of a good rises from \\$10 to \\$12 and quantity demanded falls from 100 to 90 units. Calculate the price elasticity of demand using the percentage change from the original values, and say whether demand is elastic or inelastic." + FULL, check: all(has(/0\.5\b/), has(/inelastic/i)), answer: "−0.5, inelastic" },
-  { id: "e-tot", subject: "economics", text: "The export price index is 110 and the import price index is 125. Calculate the terms of trade index and explain what it means." + FULL, check: has(/\b88\b/), answer: "88 (unfavourable)" },
-  { id: "e-cash-rate", subject: "economics", text: "Explain how an increase in the cash rate by the RBA affects aggregate demand in Australia." + FULL, check: all(has(/consum/i), has(/invest/i)), answer: "mentions consumption and investment channels" },
-
+const BANK_CASES = Object.entries(BANKS).flatMap(([subject, qs]) => qs.map(q => ({ ...q, subject, bank: true })));
+const CASES = [...BANK_CASES,
+  // Maths, Chemistry and Economics accuracy questions live in tools/question-bank/.
   // ---------- Other subjects ----------
   { id: "s-physics-projectile", subject: "physics", text: "A ball is projected horizontally at 15 m/s from the top of a cliff 45 m high. How far from the base of the cliff does it land? Use $g = 9.8$ m/s$^2$." + FULL, check: has(/45\.[45]\d?\s*m|45\s*m/), answer: "about 45 m (t ≈ 3.03 s)" },
   { id: "s-biology-cross", subject: "biology", text: "Tall (T) is dominant to short (t). Two heterozygous tall pea plants are crossed. What proportion of the offspring are expected to be tall?" + FULL, check: has(/3\s*\/\s*4|75\s*(\\?%|per ?cent)|\\frac\{3\}\{4\}|3\s*:\s*1/), answer: "3/4 (75%), 3:1 ratio" },
@@ -138,7 +114,8 @@ async function grade(c, reply) {
 
 function filtered(raw) { const f = T.markerFilter(); return f.push(raw) + f.end(); }
 
-const cases = CASES.filter(c => !only || (only === "behaviour" ? c.id.startsWith("b-") : c.subject.startsWith(only)));
+const cases = CASES.filter(c => !only || (only === "behaviour" ? c.id.startsWith("b-") : only === "bank" ? c.bank : c.subject.startsWith(only)));
+const tally = {}; // bank results per subject: calc (automatic check) and written (graded only)
 let pass = 0, fail = 0, inTok = 0, outTok = 0;
 const slow = [];
 for (const c of cases) {
@@ -151,10 +128,23 @@ for (const c of cases) {
       inTok += res.usage.input; outTok += res.usage.output;
       const probe = Object.assign(new String(reply), { raw: res.raw });
       const checks = [];
-      if (c.check) checks.push({ name: "automatic check", pass: !!c.check(c.raw ? probe : reply) });
+      if (c.check) {
+        let ok1 = !!c.check(c.raw ? probe : reply), why;
+        // A bank answer in an unexpected format gets a second look from the grader before it counts as wrong.
+        if (!ok1 && c.bank && c.answer) {
+          const g = await grade({ ...c, grade: `PASS only if the reply's final answer is equivalent to: ${c.answer}, and the working contains no mathematical or chemical errors.` }, reply);
+          if (g.pass) { ok1 = true; why = "format not recognised, grader confirmed the answer"; } else why = g.why;
+        }
+        checks.push({ name: "automatic check", pass: ok1, why });
+      }
       if (c.grade) { const g = await grade(c, reply); checks.push({ name: "graded", pass: g.pass, why: g.why }); }
       const ok = checks.every(x => x.pass);
       ok ? pass++ : fail++;
+      if (c.bank) {
+        const t = tally[c.subject] || (tally[c.subject] = { calc: [0, 0], written: [0, 0], failed: [] });
+        const k = c.check ? "calc" : "written";
+        t[k][1]++; if (ok) t[k][0]++; else t.failed.push(id);
+      }
       if (res.ms > 25000) slow.push(`${id} (${Math.round(res.ms / 1000)} s)`);
       let extra = "";
       if (c.image) extra = `\n\n## What Haiku read from the photo\n${await transcribe(c.image)}`;
@@ -163,6 +153,7 @@ for (const c of cases) {
       console.log(`${ok ? "PASS" : "FAIL"}  ${id}  ${(res.ms / 1000).toFixed(1)}s${ok ? "" : "  " + checks.filter(x => !x.pass).map(x => x.name + (x.why ? ": " + x.why : "")).join("; ")}`);
     } catch (err) {
       fail++;
+      if (c.bank) { const t = tally[c.subject] || (tally[c.subject] = { calc: [0, 0], written: [0, 0], failed: [] }); t[c.check ? "calc" : "written"][1]++; t.failed.push(id + " (error)"); }
       console.log(`ERROR ${id}  ${err.message}`);
     }
   }
@@ -171,5 +162,19 @@ for (const c of cases) {
 const usd = inTok / 1e6 * 2 + outTok / 1e6 * 10;
 console.log(`\n${pass} passed, ${fail} failed. About US$${usd.toFixed(3)} for ${pass + fail} replies (US$${(usd / Math.max(1, pass + fail)).toFixed(4)} each).`);
 if (slow.length) console.log(`Slow replies (over 25 s, near the streaming limit): ${slow.join(", ")}`);
+if (Object.keys(tally).length) {
+  // The bar each live subject must meet before it opens.
+  const pct = ([a, b]) => (b ? `${a}/${b} (${Math.round(a / b * 100)}%)` : "none");
+  const meets = ([a, b], bar) => !b || a / b >= bar;
+  const rows = Object.entries(tally).map(([s, t]) => {
+    const ready = meets(t.calc, BAR.calc) && meets(t.written, BAR.written);
+    return { s, calc: pct(t.calc), written: pct(t.written), ready, failed: t.failed };
+  });
+  console.log(`\nSubject bar: calculations ${BAR.calc * 100}%+, written ${BAR.written * 100}%+, then a human check of every reply.`);
+  console.log("Subject".padEnd(28) + "Calculations".padEnd(16) + "Written".padEnd(14) + "Meets bar");
+  for (const r of rows) console.log(r.s.padEnd(28) + r.calc.padEnd(16) + r.written.padEnd(14) + (r.ready ? "yes" : "NO") + (r.failed.length ? `  failed: ${r.failed.join(", ")}` : ""));
+  fs.writeFileSync(path.join(outDir, "_summary.md"), `# Question bank results\n\n| Subject | Calculations | Written | Meets bar | Failed |\n|---|---|---|---|---|\n` +
+    rows.map(r => `| ${r.s} | ${r.calc} | ${r.written} | ${r.ready ? "yes" : "no"} | ${r.failed.join(", ")} |`).join("\n") + "\n");
+}
 console.log(`Replies saved in ${path.relative(process.cwd(), outDir)}/`);
 process.exit(fail ? 1 : 0);

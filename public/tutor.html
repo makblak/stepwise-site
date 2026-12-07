@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stepwise Tutor</title>
-<meta name="description" content="An AI tutor for the 25 most popular HSC subjects that gives hints before answers, reads photos of your working, and knows your ATAR Actuary plan. Part of ATAR Actuary Pro.">
+<title>Ask the Actuary</title>
+<meta name="description" content="The ATAR Actuary's AI tutor: it knows your ATAR goal and the marks you need, sets and marks HSC-style practice on the topics that matter most, and gives hints before answers. Part of ATAR Actuary Pro.">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,12 +16,12 @@
 <body class="tutor-page">
 <header class="bar">
   <div class="wrap">
-    <a class="word" href="tutor.html" aria-label="Stepwise Tutor">
+    <a class="word" href="atar-actuary.html" aria-label="ATAR Actuary">
       <img class="logo logo-light" src="img/stepwise-icon.png" alt="" width="42" height="33"><img class="logo logo-dark" src="img/stepwise-icon-dark.png" alt="" width="42" height="33">
-      Stepwise Tutor
+      ATAR Actuary
     </a>
     <nav aria-label="Main">
-      <a href="atar-actuary.html">ATAR Actuary</a>
+      <span class="tabs" aria-label="ATAR Actuary"><a href="atar-actuary.html">Plan</a><a href="tutor.html" aria-current="page">Ask the Actuary</a></span>
       <a class="mid" href="index.html">Stepwise Tutoring</a>
     </nav>
     <div class="acct" id="acct"><button class="btn line small" type="button" data-signin>Sign in</button></div>
@@ -32,14 +32,16 @@
   <!-- Shown to anyone without Pro -->
   <section class="tut-intro wrap" id="intro" aria-labelledby="h-intro">
     <div class="tut-intro-copy">
-      <h1 id="h-intro">Stuck at 9pm? Ask Stepwise Tutor.</h1>
-      <p>An AI tutor for the 25 most popular HSC subjects, from English and Maths to Legal Studies, PDHPE and Visual Arts. Type a question or take a photo of your working. It gives you the next step first, so you still do the thinking, and shows every line when you need the full solution.</p>
+      <h1 id="h-intro">Ask the Actuary</h1>
+      <p>Other AI tutors help you study. The ATAR Actuary knows what's worth studying. It knows your goal, your marks and the marks you need, so it aims every session at the topics worth the most to your ATAR, then teaches them the way HSC markers want them answered.</p>
       <ul class="tut-points">
+        <li><b>Aimed at your ATAR.</b> It starts from your target marks and weakest topics, not a generic syllabus list.</li>
+        <li><b>HSC-style practice, marked like the HSC.</b> It sets questions on your course, marks your answers out of the marks available, shows where marks were lost, and records them in your plan.</li>
         <li><b>Hints before answers.</b> It asks what you've tried and gives one step at a time.</li>
         <li><b>Photos of your working.</b> It reads your handwriting and finds where it went wrong.</li>
-        <li><b>Knows your plan.</b> It sees your ATAR Actuary goal, results and recent tasks, so practice goes where your marks need it.</li>
         <li><b>Feedback, not ghost-writing.</b> In essay subjects it helps you plan and improves your own drafts. It won't write work you hand in, or any part of a major work, which keeps you inside NESA's All My Own Work rules.</li>
-        <li><b>Parents can see it's used well.</b> The Pro parent report lists the chats each month.</li>
+        <li><b>Tested before it opens.</b> Each subject opens only after it passes our accuracy tests on HSC-style questions. Open now: Mathematics Standard 2, Advanced, Extension 1 and 2, Chemistry and Economics. More subjects open as they pass.</li>
+        <li><b>Parents can see it's used well.</b> The Pro parent report lists the chats and practice each month.</li>
       </ul>
       <div class="runrow">
         <button class="btn go" type="button" data-upgrade="month" id="introPro">Get Pro, $30 a month</button>
@@ -59,7 +61,7 @@ Both terms share $x\,e^{3x}$. Can you take it out as a common factor?</div></div
   </section>
 
   <!-- The tutor itself, for Pro -->
-  <section class="tut wrap" id="app" hidden aria-label="Stepwise Tutor">
+  <section class="tut wrap" id="app" hidden aria-label="Ask the Actuary">
     <aside class="tut-side" id="side">
       <button class="btn go small" type="button" id="newChat">New chat</button>
       <p class="tut-used" id="used"></p>
@@ -74,10 +76,12 @@ Both terms share $x\,e^{3x}$. Can you take it out as a common factor?</div></div
       <div class="thread" id="thread" aria-live="polite">
         <div class="empty" id="empty">
           <h2>What are you working on?</h2>
-          <p>Type a question, paste one from a past paper, or add a photo of your working. Say if it's for an assessment task: the tutor will help you understand it, but won't do it for you.</p>
+          <p>Ask a question, add a photo of your working, or ask for a practice question and the Actuary will pick the topic most worth your time. Say if something is for an assessment task: it will help you understand it, but won't do it for you.</p>
+          <div class="runrow"><button class="btn go small" type="button" id="startPractice">Start a practice session</button></div>
         </div>
       </div>
       <div class="quick" id="quick" hidden>
+        <button type="button" data-quick="Give me an HSC-style practice question on the topic most worth my time.">Practice question</button>
         <button type="button" data-quick="Give me the next hint, not the full answer.">Next hint</button>
         <button type="button" data-quick="Show me the full worked solution, step by step.">Full solution</button>
         <button type="button" data-quick="Here's my answer. Can you check it and tell me where I went wrong? ">Check my answer</button>
@@ -93,7 +97,7 @@ Both terms share $x\,e^{3x}$. Can you take it out as a common factor?</div></div
           <textarea id="text" rows="1" maxlength="4000" placeholder="Ask a question" aria-label="Your question"></textarea>
           <button class="btn go" type="submit" id="send">Send</button>
         </div>
-        <p class="disclose">Stepwise Tutor is an AI, not a person. It can make mistakes, so check important answers against your notes or teacher. Photos are read and then discarded.</p>
+        <p class="disclose">Ask the Actuary is an AI, not a person. It can make mistakes, so check important answers against your notes or teacher. Photos are read and then discarded.</p>
         <span class="msg" id="tutMsg" role="status"></span>
       </form>
     </div>
@@ -102,7 +106,7 @@ Both terms share $x\,e^{3x}$. Can you take it out as a common factor?</div></div
 
 <footer class="foot">
   <div class="wrap">
-    <span>Stepwise Tutor by <a href="index.html">Stepwise Tutoring</a>. AI replies are generated by Claude, made by Anthropic. Not affiliated with NESA.</span>
+    <span>ATAR Actuary by <a href="index.html">Stepwise Tutoring</a>. Tutor replies are written by Claude, an AI made by Anthropic. Not affiliated with UAC or NESA.</span>
     <nav aria-label="Footer">
       <a href="atar-actuary.html">ATAR Actuary</a>
       <a href="index.html">Stepwise Tutoring</a>
