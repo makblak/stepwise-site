@@ -122,13 +122,15 @@ grant all on public.guest_runs to service_role;
 create table if not exists public.tutor_conversations (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles (id) on delete cascade,
-  subject text not null check (subject in ('maths', 'chemistry', 'economics')),
+  subject text not null check (char_length(subject) <= 40),
   title text not null default 'New chat',
   flagged boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create index if not exists tutor_conv_user on public.tutor_conversations (user_id, updated_at desc);
+-- Subjects are checked by the server (public/js/tutor-subjects.js); an older version limited them to three.
+alter table public.tutor_conversations drop constraint if exists tutor_conversations_subject_check;
 
 create table if not exists public.tutor_messages (
   id bigint generated always as identity primary key,

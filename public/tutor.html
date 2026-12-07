@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stepwise Tutor</title>
-<meta name="description" content="An AI tutor for HSC Maths, Chemistry and Economics that gives hints before answers, reads photos of your working, and knows your ATAR Actuary plan. Part of ATAR Actuary Pro.">
+<meta name="description" content="An AI tutor for the 25 most popular HSC subjects that gives hints before answers, reads photos of your working, and knows your ATAR Actuary plan. Part of ATAR Actuary Pro.">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,19 +33,19 @@
   <section class="tut-intro wrap" id="intro" aria-labelledby="h-intro">
     <div class="tut-intro-copy">
       <h1 id="h-intro">Stuck at 9pm? Ask Stepwise Tutor.</h1>
-      <p>An AI tutor for HSC Maths, Chemistry and Economics. Type a question or take a photo of your working. It gives you the next step first, so you still do the thinking, and shows every line when you need the full solution.</p>
+      <p>An AI tutor for the 25 most popular HSC subjects, from English and Maths to Legal Studies, PDHPE and Visual Arts. Type a question or take a photo of your working. It gives you the next step first, so you still do the thinking, and shows every line when you need the full solution.</p>
       <ul class="tut-points">
         <li><b>Hints before answers.</b> It asks what you've tried and gives one step at a time.</li>
         <li><b>Photos of your working.</b> It reads your handwriting and finds where it went wrong.</li>
         <li><b>Knows your plan.</b> It sees your ATAR Actuary goal, results and recent tasks, so practice goes where your marks need it.</li>
-        <li><b>Won't do assessed work.</b> It helps you understand, not hand in someone else's work. That keeps you inside NESA's All My Own Work rules.</li>
+        <li><b>Feedback, not ghost-writing.</b> In essay subjects it helps you plan and improves your own drafts. It won't write work you hand in, or any part of a major work, which keeps you inside NESA's All My Own Work rules.</li>
         <li><b>Parents can see it's used well.</b> The Pro parent report lists the chats each month.</li>
       </ul>
       <div class="runrow">
-        <button class="btn go" type="button" data-upgrade="month" id="introPro">Get Pro, $20 a month</button>
+        <button class="btn go" type="button" data-upgrade="month" id="introPro">Get Pro, $30 a month</button>
         <button class="btn line" type="button" data-signin id="introSignin">Already on Pro? Sign in</button>
       </div>
-      <p class="muted small" id="introNote">Part of ATAR Actuary Pro, with the full planner. A$20 a month or A$159 a year. Fair use up to 300 messages a month.</p>
+      <p class="muted small" id="introNote">Part of ATAR Actuary Pro, with the full planner. A$30 a month or A$239 a year. Fair use up to 300 messages a month.</p>
     </div>
     <figure class="tut-sample" aria-label="Example conversation">
       <div class="msg-row user"><div class="bubble">How do I differentiate $y = x^2e^{3x}$?</div></div>
@@ -68,11 +68,7 @@ Both terms share $x\,e^{3x}$. Can you take it out as a common factor?</div></div
     <div class="tut-main">
       <div class="tut-head">
         <button class="btn line small side-toggle" type="button" id="sideToggle" aria-controls="side" aria-expanded="false">Chats</button>
-        <div class="subj-pick" role="radiogroup" aria-label="Subject" id="subjPick">
-          <button type="button" role="radio" data-subj="maths" aria-checked="true">Maths</button>
-          <button type="button" role="radio" data-subj="chemistry" aria-checked="false">Chemistry</button>
-          <button type="button" role="radio" data-subj="economics" aria-checked="false">Economics</button>
-        </div>
+        <label class="subj-pick"><span class="sr">Subject</span><select id="subjPick" aria-label="Subject"></select></label>
         <span class="tut-title" id="chatTitle"></span>
       </div>
       <div class="thread" id="thread" aria-live="polite">
@@ -135,6 +131,7 @@ Both terms share $x\,e^{3x}$. Can you take it out as a common factor?</div></div
 <script src="js/api.js"></script>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="js/render.js"></script>
+<script src="js/tutor-subjects.js"></script>
 <script src="js/tutor-ui.js"></script>
 </body>
 </html>

@@ -546,10 +546,7 @@ ol.chats .none { color: var(--muted); font-size: 0.88rem; padding: 8px 10px; }
 .tut-main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px; min-height: 0; min-width: 0; }
 .tut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .side-toggle { display: none; }
-.subj-pick { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; gap: 2px; }
-.subj-pick button { border: 0; background: none; font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--muted); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
-.subj-pick button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
-.subj-pick.locked button[aria-checked="false"] { opacity: 0.6; }
+.subj-pick select { font-weight: 600; padding: 8px 34px 8px 12px; border-radius: 999px; max-width: 100%; }
 .tut-title { color: var(--muted); font-size: 0.9rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 10rem; }
 .thread { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 6px 2px 12px; overscroll-behavior: contain; }
 .thread .empty { margin: auto 0; max-width: 52ch; display: grid; gap: 8px; color: var(--muted); }

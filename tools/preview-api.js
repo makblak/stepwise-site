@@ -34,7 +34,7 @@ window.STEPWISE_PREVIEW = true;
   let nextChat = 3, tutorUsed = 14;
   const chats = [
     { id: 2, subject: "chemistry", title: "Le Chatelier and adding more reactant", updated_at: day(1) },
-    { id: 1, subject: "maths", title: "Integration by substitution question 7", updated_at: day(3) },
+    { id: 1, subject: "mathematics-extension-1", title: "Integration by substitution question 7", updated_at: day(3) },
   ];
   const chatMsgs = {
     2: [{ role: "user", content: "Why does adding more N2 shift the Haber process equilibrium to the right?" },

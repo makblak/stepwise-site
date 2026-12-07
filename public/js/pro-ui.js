@@ -255,7 +255,8 @@ window.StepwisePro = (function () {
           return `<tr><td>${esc(n.course)}${n.outOf === 50 ? " (out of 50)" : ""}</td><td class="n">${n.hsc}${n.rank ? `, rank ${n.rank} of ${n.cohort}` : ""}</td><td class="n">${c(t.levels[0])}</td><td class="n">${c(t.levels[1])}</td></tr>`;
         }).join("")}</tbody></table></section>`
       : "";
-    const SUBJ = { maths: "Maths", chemistry: "Chemistry", economics: "Economics" };
+    const TS = window.STEPWISE_TUTOR_SUBJECTS;
+    const SUBJ = TS ? Object.fromEntries(TS.SUBJECTS.map(x => [x.id, x.label])) : {};
     const monthAgo = Date.now() - 30 * 864e5;
     const recentChats = (chats || []).filter(c => new Date(c.updated_at).getTime() >= monthAgo);
     const bySubj = Object.entries(recentChats.reduce((m, c) => { m[c.subject] = (m[c.subject] || 0) + 1; return m; }, {})).map(([k, n]) => `${SUBJ[k] || k} ${n}`).join(", ");

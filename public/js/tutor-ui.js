@@ -5,9 +5,10 @@
   const cfg = window.STEPWISE_CONFIG || {};
   const proOpen = !!window.STEPWISE_PREVIEW || !!cfg.proOpen;
   const MONTHLY = 300;
-  const SUBJ = { maths: "Maths", chemistry: "Chemistry", economics: "Economics" };
+  const TS = window.STEPWISE_TUTOR_SUBJECTS;
+  const label = id => (TS.byId[id] || {}).label || "";
   const PHOTO_MARK = "\n\n[Photo transcription]\n";
-  const state = { user: null, pro: false, subject: "maths", conv: null, chats: [], sending: false, image: null, used: 0 };
+  const state = { user: null, pro: false, subject: "mathematics-advanced", conv: null, chats: [], sending: false, image: null, used: 0 };
 
   // Render the example conversation on the intro.
   document.querySelectorAll(".tut-sample .bubble").forEach(b => { b.innerHTML = R.render(b.textContent); });
@@ -27,7 +28,7 @@
     $("introSignin").hidden = !!state.user;
     const proBtn = $("introPro");
     if (!proOpen) { proBtn.disabled = true; proBtn.textContent = "Pro opens soon"; }
-    if (state.pro) { await loadChats(); await updateUsed(); }
+    if (state.pro) { await fillSubjects(); await loadChats(); await updateUsed(); }
   }
   api.onUser(user => { state.user = user; refresh(); });
 
@@ -35,7 +36,7 @@
   async function loadChats() {
     state.chats = await api.tutorChats();
     $("chats").innerHTML = state.chats.length
-      ? state.chats.map(c => `<li><button type="button" data-chat="${c.id}"${state.conv && state.conv.id === c.id ? ' aria-current="true"' : ""}><span class="s">${SUBJ[c.subject] || ""}</span>${R.esc(c.title)}</button></li>`).join("")
+      ? state.chats.map(c => `<li><button type="button" data-chat="${c.id}"${state.conv && state.conv.id === c.id ? ' aria-current="true"' : ""}><span class="s">${R.esc(label(c.subject))}</span>${R.esc(c.title)}</button></li>`).join("")
       : '<li class="none">Your chats will appear here.</li>';
   }
   async function updateUsed() {
@@ -45,9 +46,24 @@
   function showUsed(left) {
     $("used").textContent = `${Math.max(0, left)} of ${MONTHLY} messages left this month`;
   }
+  // Subject list: the student's own subjects (from their latest planner run) first.
+  async function fillSubjects() {
+    let mine = [];
+    try {
+      const h = await api.history();
+      const last = h && h[h.length - 1];
+      mine = [...new Set(((last && last.inputs && last.inputs.subjects) || []).map(x => TS.fromCourse(x.course)).filter(Boolean))];
+    } catch (e) { /* no history yet */ }
+    const opt = s => `<option value="${s.id}">${R.esc(s.label)}</option>`;
+    let html = mine.length ? `<optgroup label="Your subjects">${mine.map(id => opt(TS.byId[id])).join("")}</optgroup>` : "";
+    const groups = [...new Set(TS.SUBJECTS.map(s => s.group))];
+    html += groups.map(g => `<optgroup label="${R.esc(g)}">${TS.SUBJECTS.filter(s => s.group === g && !mine.includes(s.id)).map(opt).join("")}</optgroup>`).join("");
+    $("subjPick").innerHTML = html;
+    setSubject(mine[0] || state.subject, false);
+  }
   function setSubject(s, locked) {
     state.subject = s;
-    $("subjPick").querySelectorAll("[data-subj]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.subj === s)));
+    $("subjPick").value = s;
     $("subjPick").classList.toggle("locked", !!locked);
   }
   function newChat(subject) {
@@ -185,10 +201,10 @@
     if (q.endsWith(" ")) { $("text").value = q; autosize(); $("text").focus(); } // "Check my answer": student adds their answer
     else send(q);
   });
-  $("subjPick").addEventListener("click", e => {
-    const b = e.target.closest("[data-subj]");
-    if (!b || b.dataset.subj === state.subject && !state.conv) return;
-    if (state.conv) newChat(b.dataset.subj); else setSubject(b.dataset.subj, false);
+  // Changing subject during a chat starts a new chat in that subject.
+  $("subjPick").addEventListener("change", e => {
+    const v = e.target.value;
+    if (state.conv) newChat(v); else setSubject(v, false);
   });
   $("newChat").addEventListener("click", () => newChat());
   $("chats").addEventListener("click", e => { const b = e.target.closest("[data-chat]"); if (b) openChat(Number(b.dataset.chat)); });

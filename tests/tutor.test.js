@@ -38,21 +38,21 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
 
 (async () => {
   /* access and limits */
-  let r = await T.handleTutor({ token: null, body: { subject: "maths", text: "hi" } }, fakeDeps());
+  let r = await T.handleTutor({ token: null, body: { subject: "mathematics-advanced", text: "hi" } }, fakeDeps());
   ok("signed out gets 401", r.status === 401);
-  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi" } }, fakeDeps({ plan: "free" }));
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi" } }, fakeDeps({ plan: "free" }));
   ok("free account gets 402", r.status === 402);
-  r = await T.handleTutor({ token: "good", body: { subject: "english", text: "hi" } }, fakeDeps());
-  ok("subject outside Maths, Chemistry, Economics refused", r.status === 400);
-  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "   " } }, fakeDeps());
+  r = await T.handleTutor({ token: "good", body: { subject: "underwater-basket-weaving", text: "hi" } }, fakeDeps());
+  ok("subject outside the list refused", r.status === 400);
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "   " } }, fakeDeps());
   ok("empty message refused", r.status === 400);
-  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi" } }, fakeDeps({ used: T.LIMITS.monthly }));
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi" } }, fakeDeps({ used: T.LIMITS.monthly }));
   ok("monthly fair-use limit enforced", r.status === 429 && /reset/.test(r.body.message));
-  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi" } }, fakeDeps({ day: T.LIMITS.daily }));
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi" } }, fakeDeps({ day: T.LIMITS.daily }));
   ok("daily limit enforced", r.status === 429);
-  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi", conversationId: 5 } }, fakeDeps());
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi", conversationId: 5 } }, fakeDeps());
   ok("someone else's chat (or a missing one) refused", r.status === 404);
-  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi", conversationId: 5 } }, fakeDeps({ conv: { id: 5, subject: "chemistry" } }));
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi", conversationId: 5 } }, fakeDeps({ conv: { id: 5, subject: "chemistry" } }));
   ok("can't switch subject inside a chat", r.status === 400);
 
   /* a normal reply */
@@ -79,40 +79,51 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("photo transcribed and stored as text, not the image", d.st.saved[0].user.content.includes("[Photo transcription]") && !d.st.saved[0].user.content.includes("AAAA") && d.st.saved[0].user.hadImage);
   ok("photo-only chat gets a sensible title", d.st.created[0].title === "Photo question");
   d = fakeDeps({ failTranscribe: true });
-  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", image: png } }, d));
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", image: png } }, d));
   ok("a failed transcription doesn't stop the reply", text(evs).length > 0 && /could not be transcribed/.test(d.st.saved[0].user.content));
-  r = await T.handleTutor({ token: "good", body: { subject: "maths", image: "data:image/svg+xml;base64,PHN2Zz4=" } }, fakeDeps());
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", image: "data:image/svg+xml;base64,PHN2Zz4=" } }, fakeDeps());
   ok("non-photo file types refused", r.status === 400);
-  r = await T.handleTutor({ token: "good", body: { subject: "maths", image: "data:image/png;base64," + "A".repeat(T.LIMITS.imageChars + 4) } }, fakeDeps());
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", image: "data:image/png;base64," + "A".repeat(T.LIMITS.imageChars + 4) } }, fakeDeps());
   ok("oversized photo refused", r.status === 400);
 
   /* safety marker */
   d = fakeDeps({ reply: ["[[CON", "CERN]]\n", "I'm really glad you told me. ", "Kids Helpline is 1800 55 1800."], opts: { cut: 3 } });
-  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "..." } }, d));
   ok("concern marker never reaches the student, even split across chunks", !text(evs).includes("[[") && text(evs).startsWith("I'm really glad"));
   ok("concern flagged when saved", d.st.saved[0].flagged === true && evs.slice(-1)[0].flagged === true);
   d = fakeDeps({ reply: ["[[ is how you start a list in some languages"] });
-  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "..." } }, d));
   ok("text that only looks like the marker is left alone", text(evs).startsWith("[[ is how") && d.st.saved[0].flagged === false);
   d = fakeDeps({ reply: ["Hi"] });
-  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "..." } }, d));
   ok("a reply shorter than the marker still arrives", text(evs) === "Hi");
 
   /* failures */
   d = fakeDeps({ reply: [], opts: { error: true } });
-  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "..." } }, d));
   ok("an API error before any text: friendly error, nothing saved or counted", evs.some(e => e.t === "error") && d.st.saved.length === 0);
   d = fakeDeps({ reply: ["Step 1: "], opts: { error: true } });
-  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "..." } }, d));
   ok("an error mid-reply keeps what arrived", /cut off/.test(evs.find(e => e.t === "error").message) && d.st.saved[0].assistant.content === "Step 1: ");
 
   /* rules text */
-  const rules = T.rules("maths");
+  const rules = T.rules("mathematics-advanced");
   ok("rules: says it's an AI", /You are an AI/.test(rules));
   ok("rules: hints before answers", /Hints before answers/.test(rules));
   ok("rules: won't do work submitted for marks", /All My Own Work/.test(rules));
   ok("rules: Kids Helpline and 000 for a student at risk", /1800 55 1800/.test(rules) && /000/.test(rules));
   ok("rules: no personal details kept", /personal details/.test(rules));
+  /* subjects */
+  require("../netlify/functions/_lib/data.js");
+  const planner = new Set(require("../netlify/functions/_lib/engine.js").courses.map(c => c.name));
+  const TS = require("../public/js/tutor-subjects.js");
+  ok("25 subjects, unique ids", T.LIST.length === 25 && new Set(T.LIST.map(x => x.id)).size === 25);
+  ok("every subject is a real HSC course from the planner data", T.LIST.every(x => [...planner].some(n => TS.fromCourse(n) === x.id)));
+  ok("every subject's rules name it and include its kind's rules", T.LIST.every(x => T.rules(x.id).includes(x.label) && T.rules(x.id).includes(T.KIND[x.kind].slice(0, 40))));
+  ok("essay subjects: feedback on drafts, no ghost-writing", /never write a full response/.test(T.rules("english-advanced")) && /never write a full response/.test(T.rules("legal-studies")));
+  ok("major-work subjects: never make any part of it", /major work/.test(T.rules("visual-arts")) && /never design, write, compose, make or document/.test(T.rules("society-and-culture")));
+  ok("changing figures: says to check the latest", /RBA, ABS/.test(T.rules("economics")));
+  ok("planner names map to tutor subjects", TS.fromCourse("PDH&PE") === "pdhpe" && TS.fromCourse("Mathematics Extension 2") === "mathematics-extension-2" && TS.fromCourse("Dance") === null);
   ok("no context: says so", /No ATAR Actuary results/.test(T.contextText(null)));
 
   console.log(fails ? `\n${fails} check(s) failed` : "\nAll checks passed");

@@ -12,9 +12,9 @@
 
 ## Plans
 
-| | Free | Pro ($20 a month or $159 a year) |
+| | Free | Pro ($30 a month or $239 a year) |
 | --- | --- | --- |
-| Stepwise Tutor (AI tutor, Maths, Chemistry, Economics) | No | Up to 300 messages a month, 60 a day |
+| Stepwise Tutor (AI tutor, 25 most popular HSC courses) | No | Up to 300 messages a month, 60 a day |
 | Runs | 3 per calendar month | Unlimited |
 | Chance, range, subject breakdown, summary | Yes | Yes |
 | Share card (image of the result) | Yes | Yes |
@@ -45,7 +45,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 5. Keep the **service_role** key for step 3. Never put it in any file or chat.
 
 ### 2. Stripe (test mode first)
-1. Product catalogue: add "ATAR Actuary Pro" with **two** recurring prices: A$20 monthly and A$159 yearly. Copy both **Price IDs** (`price_...`).
+1. Product catalogue: add "ATAR Actuary Pro" with **two** recurring prices: A$30 monthly and A$239 yearly. Copy both **Price IDs** (`price_...`).
 2. Settings, Billing, Customer portal: turn on cancelling subscriptions and updating payment methods. Optionally allow switching between the two prices.
 3. Copy the test **secret key** (`sk_test_...`) for step 3.
 
@@ -92,19 +92,19 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 
 - **Marks you need** (`_lib/goals.js`): finds, by bisection, the smallest shift (the same for every subject, in state standard deviations) that gives a 50% and an 80% chance of the goal, using the engine's fixed random draws so the search is smooth. Each subject's shifted position is turned back into an HSC mark, and into changes from the rank and task mark the student entered (the engine's own rank and class-spread assumptions run backwards).
 - **Course chances** (`_lib/goals.js`): the share of the same 6,000 simulated ATARs that, plus the student's bonus points, reach each course's selection rank. Students enter the selection rank themselves; nothing about any university is stored in the site. The preference check follows UAC's rule that preferences are considered in order: it warns when nothing is safe and when a safe course sits above others.
-- **Coach**: not self-serve. The pricing section links to the enquiry form with Coach preselected (`index.html?topic=coach`). Founding places are confirmed and billed by hand.
+- **Strategist** (A$100 a month): not self-serve. The pricing section links to the enquiry form with Strategist preselected (`index.html?topic=strategist`). Places are confirmed and billed by hand. Human help covers Maths, Chemistry and Economics.
 
 ## Stepwise Tutor (AI tutor, Pro)
 
 | Piece | What it does |
 | --- | --- |
-| `public/tutor.html`, `js/tutor-ui.js` | The chat page: subjects, chats list, photos (shrunk to 1600 px in the browser), quick buttons |
+| `public/tutor.html`, `js/tutor-ui.js`, `js/tutor-subjects.js` | The chat page: subjects (the student's own first), chats list, photos (shrunk to 1600 px in the browser), quick buttons |
 | `js/render.js` | Markdown and LaTeX to safe HTML (everything escaped first; maths drawn with KaTeX in `public/vendor/katex`) |
 | `netlify/functions/tutor.mjs` | Streaming function: checks Pro and limits, transcribes photos with Haiku, streams Claude's reply as NDJSON, saves the turn |
 | `_lib/tutor-core.js` | All the rules: the tutor's instructions, limits, input cleaning, history, the safety marker. Tested in `tests/tutor.test.js` |
 | `tools/tutor-eval.mjs` | Accuracy and behaviour test against the real API. Run before every launch and after any change to the instructions |
 
-How it behaves: hints before answers; full worked solutions when asked or after an attempt; refuses work submitted for marks (NESA All My Own Work); stays on Maths, Chemistry and Economics; never keeps personal details; tells students it's an AI. If a message suggests a student may be unsafe it gives Kids Helpline and 000, and the chat is flagged (`tutor_conversations.flagged`) and, if `RESEND_API_KEY` and `ALERT_EMAIL` are set, you get an email. Check flagged chats the same day.
+How it behaves: hints before answers; full worked solutions when asked or after an attempt; refuses work submitted for marks (NESA All My Own Work); stays on the chosen subject (25 courses, listed in `public/js/tutor-subjects.js`, each with rules for its kind: maths, science, written, or major-work courses); never keeps personal details; tells students it's an AI. If a message suggests a student may be unsafe it gives Kids Helpline and 000, and the chat is flagged (`tutor_conversations.flagged`) and, if `RESEND_API_KEY` and `ALERT_EMAIL` are set, you get an email. Check flagged chats the same day.
 
 Photos are never stored: Haiku transcribes each photo once and the text is saved with the message so later replies can still see the question.
 

@@ -2,10 +2,10 @@
 (function () {
   const form = document.getElementById("enqForm"), status = document.getElementById("status");
   if (!form) return;
-  // Arriving from the Coach "Apply" button: pick Coach in the form.
-  if (new URLSearchParams(location.search).get("topic") === "coach") {
+  // Arriving from the Strategist "Apply" button: pick Strategist in the form.
+  if (new URLSearchParams(location.search).get("topic") === "strategist") {
     const subj = document.getElementById("f-subject"), msg = document.getElementById("f-msg");
-    if (subj) subj.value = "ATAR Actuary Coach";
+    if (subj) subj.value = "ATAR Actuary Strategist";
     if (msg && !msg.value) msg.placeholder = "Year level, subjects, the ATAR or course you're aiming for, and anything worrying you about the year";
   }
   form.addEventListener("submit", async e => {
