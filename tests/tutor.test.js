@@ -1,0 +1,120 @@
+// Stepwise Tutor rules, with a fake database and a fake Claude stream. Run: node tests/tutor.test.js
+const T = require("../netlify/functions/_lib/tutor-core.js");
+let fails = 0;
+const ok = (label, cond) => { if (!cond) fails++; console.log(`${cond ? "PASS" : "FAIL"}  ${label}`); };
+
+// SSE text as Claude sends it, cut into awkward pieces to test buffering.
+function sse(texts, { thinking = true, cut = 7, error = false } = {}) {
+  const evs = [{ type: "message_start", message: { usage: { input_tokens: 1200, cache_read_input_tokens: 900 } } }];
+  if (thinking) evs.push({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "secret reasoning" } });
+  for (const t of texts) evs.push({ type: "content_block_delta", index: 1, delta: { type: "text_delta", text: t } });
+  if (error) evs.push({ type: "error", error: { type: "overloaded_error" } });
+  evs.push({ type: "message_delta", usage: { output_tokens: 340 } }, { type: "message_stop" });
+  const raw = evs.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
+  const parts = [];
+  for (let i = 0; i < raw.length; i += cut) parts.push(raw.slice(i, i + cut));
+  return parts;
+}
+
+function fakeDeps({ plan = "pro", used = 0, day = 0, reply = ["Good start. ", "What is $x$?"], opts = {}, conv = null, failTranscribe = false } = {}) {
+  const st = { saved: [], created: [], requests: [], transcribed: 0 };
+  return {
+    st,
+    getUser: async t => (t === "good" ? { id: "u1" } : null),
+    getProfile: async () => ({ plan }),
+    isPro: p => p && p.plan === "pro",
+    countMessagesSince: async (uid, iso) => (iso === T.monthStart() ? used : day),
+    getConversation: async (uid, id) => (conv && conv.id === id ? conv : null),
+    createConversation: async (uid, subject, title) => { const c = { id: 77, subject, title }; st.created.push(c); return c; },
+    listHistory: async () => [{ role: "assistant", content: "orphan" }, { role: "user", content: "Q1" }, { role: "assistant", content: "A1" }],
+    getContext: async () => ({ yearLevel: 12, goal: 95, p: 0.42, median: 94.6, subjects: ["Chemistry"], tasks: [{ course: "Chemistry", title: "Module 5 test", task_date: "2026-11-20", mark: 84, class_avg: 66 }] }),
+    saveTurn: async t => { st.saved.push(t); },
+    transcribe: async () => { st.transcribed++; if (failTranscribe) throw new Error("x"); return "Find $K_c$ for ..."; },
+    streamClaude: async req => { st.requests.push(req); return (async function* () { for (const p of sse(reply, opts)) yield p; })(); },
+  };
+}
+async function collect(r) { const out = []; for await (const e of r.events) out.push(e); return out; }
+const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
+
+(async () => {
+  /* access and limits */
+  let r = await T.handleTutor({ token: null, body: { subject: "maths", text: "hi" } }, fakeDeps());
+  ok("signed out gets 401", r.status === 401);
+  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi" } }, fakeDeps({ plan: "free" }));
+  ok("free account gets 402", r.status === 402);
+  r = await T.handleTutor({ token: "good", body: { subject: "english", text: "hi" } }, fakeDeps());
+  ok("subject outside Maths, Chemistry, Economics refused", r.status === 400);
+  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "   " } }, fakeDeps());
+  ok("empty message refused", r.status === 400);
+  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi" } }, fakeDeps({ used: T.LIMITS.monthly }));
+  ok("monthly fair-use limit enforced", r.status === 429 && /reset/.test(r.body.message));
+  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi" } }, fakeDeps({ day: T.LIMITS.daily }));
+  ok("daily limit enforced", r.status === 429);
+  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi", conversationId: 5 } }, fakeDeps());
+  ok("someone else's chat (or a missing one) refused", r.status === 404);
+  r = await T.handleTutor({ token: "good", body: { subject: "maths", text: "hi", conversationId: 5 } }, fakeDeps({ conv: { id: 5, subject: "chemistry" } }));
+  ok("can't switch subject inside a chat", r.status === 400);
+
+  /* a normal reply */
+  let d = fakeDeps();
+  r = await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "How do I find Kc?" } }, d);
+  let evs = await collect(r);
+  ok("first event is meta with the new chat id and messages left", evs[0].t === "meta" && evs[0].conversationId === 77 && evs[0].left === T.LIMITS.monthly - 1);
+  ok("reply streamed in full, thinking never sent", text(evs) === "Good start. What is $x$?" && !JSON.stringify(evs).includes("secret"));
+  ok("turn saved with token usage", d.st.saved.length === 1 && d.st.saved[0].usage.output === 340 && d.st.saved[0].usage.cacheRead === 900);
+  ok("new chat titled from the question", d.st.created[0].title === "How do I find Kc?");
+  const req = d.st.requests[0];
+  ok("uses adaptive thinking and streaming", req.thinking.type === "adaptive" && req.stream === true && !("temperature" in req));
+  ok("rules cached, student context separate", req.system[0].cache_control && /Module 5 test/.test(req.system[1].text) && !/Module 5/.test(req.system[0].text));
+  ok("history starts with the student and alternates", req.messages[0].role === "user" && req.messages.every((m, i) => i === 0 || m.role !== req.messages[i - 1].role));
+  ok("chemistry rules name the subject", /Chemistry/.test(req.system[0].text));
+
+  /* photos */
+  d = fakeDeps();
+  const png = "data:image/png;base64," + "A".repeat(400);
+  r = await T.handleTutor({ token: "good", body: { subject: "chemistry", image: png } }, d);
+  evs = await collect(r);
+  const lastMsg = d.st.requests[0].messages.slice(-1)[0];
+  ok("photo sent to Claude as an image block", lastMsg.content[0].type === "image" && lastMsg.content[0].source.media_type === "image/png");
+  ok("photo transcribed and stored as text, not the image", d.st.saved[0].user.content.includes("[Photo transcription]") && !d.st.saved[0].user.content.includes("AAAA") && d.st.saved[0].user.hadImage);
+  ok("photo-only chat gets a sensible title", d.st.created[0].title === "Photo question");
+  d = fakeDeps({ failTranscribe: true });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", image: png } }, d));
+  ok("a failed transcription doesn't stop the reply", text(evs).length > 0 && /could not be transcribed/.test(d.st.saved[0].user.content));
+  r = await T.handleTutor({ token: "good", body: { subject: "maths", image: "data:image/svg+xml;base64,PHN2Zz4=" } }, fakeDeps());
+  ok("non-photo file types refused", r.status === 400);
+  r = await T.handleTutor({ token: "good", body: { subject: "maths", image: "data:image/png;base64," + "A".repeat(T.LIMITS.imageChars + 4) } }, fakeDeps());
+  ok("oversized photo refused", r.status === 400);
+
+  /* safety marker */
+  d = fakeDeps({ reply: ["[[CON", "CERN]]\n", "I'm really glad you told me. ", "Kids Helpline is 1800 55 1800."], opts: { cut: 3 } });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  ok("concern marker never reaches the student, even split across chunks", !text(evs).includes("[[") && text(evs).startsWith("I'm really glad"));
+  ok("concern flagged when saved", d.st.saved[0].flagged === true && evs.slice(-1)[0].flagged === true);
+  d = fakeDeps({ reply: ["[[ is how you start a list in some languages"] });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  ok("text that only looks like the marker is left alone", text(evs).startsWith("[[ is how") && d.st.saved[0].flagged === false);
+  d = fakeDeps({ reply: ["Hi"] });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  ok("a reply shorter than the marker still arrives", text(evs) === "Hi");
+
+  /* failures */
+  d = fakeDeps({ reply: [], opts: { error: true } });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  ok("an API error before any text: friendly error, nothing saved or counted", evs.some(e => e.t === "error") && d.st.saved.length === 0);
+  d = fakeDeps({ reply: ["Step 1: "], opts: { error: true } });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "maths", text: "..." } }, d));
+  ok("an error mid-reply keeps what arrived", /cut off/.test(evs.find(e => e.t === "error").message) && d.st.saved[0].assistant.content === "Step 1: ");
+
+  /* rules text */
+  const rules = T.rules("maths");
+  ok("rules: says it's an AI", /You are an AI/.test(rules));
+  ok("rules: hints before answers", /Hints before answers/.test(rules));
+  ok("rules: won't do work submitted for marks", /All My Own Work/.test(rules));
+  ok("rules: Kids Helpline and 000 for a student at risk", /1800 55 1800/.test(rules) && /000/.test(rules));
+  ok("rules: no personal details kept", /personal details/.test(rules));
+  ok("no context: says so", /No ATAR Actuary results/.test(T.contextText(null)));
+
+  console.log(fails ? `\n${fails} check(s) failed` : "\nAll checks passed");
+  process.exit(fails ? 1 : 0);
+})();

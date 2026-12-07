@@ -25,6 +25,7 @@
       <li><b>Lessons:</b> information needed to teach, such as the student's year, subjects, school topics, upcoming assessment dates and marks shared with us.</li>
       <li><b>ATAR Actuary account:</b> an email address, used to sign in.</li>
       <li><b>ATAR Actuary without an account:</b> your first run needs no sign-in. We keep a one-way, scrambled code made from your network address (not the address itself) for 2 days, only to limit how often the planner can be used without an account. Your browser also remembers that you've had your free try.</li>
+      <li id="tutor"><b>Stepwise Tutor:</b> the questions you type, the replies, and a text transcription of any photo you add (the photo itself isn't stored). Flagged chats (where a student may be unsafe) can be read by Stepwise to check on the student; otherwise we only look at chats to fix problems you report, or as anonymous samples to check the tutor's accuracy.</li>
       <li><b>ATAR Actuary inputs:</b> subjects, marks, school ranks, cohort details, assessment dates, the goal ATAR, and the courses you list with their selection ranks and bonus points. On the free plan these are used to work out the result and are not stored. On Pro they are stored with each result so you can see your history.</li>
       <li><b>Usage:</b> a count of planner runs and their dates, to apply the free monthly limit.</li>
       <li><b>Payments:</b> processed by Stripe. We never see or store full card details. We keep the Stripe customer reference and subscription status.</li>
@@ -47,6 +48,7 @@
     <ul>
       <li><b>Supabase:</b> stores ATAR Actuary accounts and saved results, in its Sydney region.</li>
       <li><b>Netlify:</b> hosts the website and receives enquiry form submissions. Its servers may be in the United States and other countries.</li>
+      <li><b>Anthropic:</b> provides the AI model behind Stepwise Tutor. Each tutor message, any photo you add, and a short summary of your ATAR Actuary results (goal, subjects, recent task marks) are sent to Anthropic to write the reply. Anthropic processes this in the United States and elsewhere. Under its commercial terms, Anthropic does not use this data to train its models.</li>
       <li><b>Stripe:</b> processes Pro subscription payments, in Australia and overseas.</li>
       <li><b>Google:</b> online lessons run on Google Meet.</li>
     </ul>
@@ -60,7 +62,8 @@
       <li>Enquiries that don't lead to lessons: deleted within 12 months.</li>
       <li>Lesson records: kept while lessons continue, then deleted within 12 months.</li>
       <li>ATAR Actuary accounts and saved results: kept until you delete your account.</li>
-      <li>Strategist: check-in notes and email messages, kept while the student is with us and for 2 years after, then deleted.</li>
+      <li>Coach: check-in notes and email messages, kept while the student is with us and for 2 years after, then deleted.</li>
+      <li>Stepwise Tutor chats: kept until you delete your account, so you can look back at them. Photos are not kept.</li>
       <li>Payment records: kept as long as tax law requires, which is generally five years.</li>
     </ul>
 

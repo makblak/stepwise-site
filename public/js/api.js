@@ -44,6 +44,51 @@ window.StepwiseAPI = (function () {
       const { data } = await sb.from("plan_history").select("created_at, goal, p, median, lo, hi, inputs").order("created_at").limit(200);
       return data || [];
     },
+    // Stepwise Tutor: chats and messages are read straight from the database (own rows only).
+    async tutorChats() {
+      if (!sb) return [];
+      const { data } = await sb.from("tutor_conversations").select("id, subject, title, updated_at").order("updated_at", { ascending: false }).limit(60);
+      return data || [];
+    },
+    async tutorMessages(id) {
+      if (!sb) return [];
+      const { data } = await sb.from("tutor_messages").select("role, content, had_image, created_at").eq("conversation_id", id).order("id").limit(200);
+      return data || [];
+    },
+    async tutorUsed() {
+      if (!sb) return 0;
+      const now = new Date(), start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+      const { count } = await sb.from("tutor_messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", start);
+      return count || 0;
+    },
+    // Sends a question and calls onEvent for each streamed piece: {t:"meta"|"d"|"end"|"error"}.
+    async tutor(body, onEvent) {
+      const t = await token();
+      const r = await fetch("/.netlify/functions/tutor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) },
+        body: JSON.stringify(body),
+      });
+      if (!r.ok || !r.body) {
+        let data = {};
+        try { data = await r.json(); } catch (e) { /* empty */ }
+        return { status: r.status, data };
+      }
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (line) { try { onEvent(JSON.parse(line)); } catch (e) { /* partial line */ } }
+        }
+      }
+      if (buf.trim()) { try { onEvent(JSON.parse(buf)); } catch (e) { /* ignore */ } }
+      return { status: 200, data: {} };
+    },
     run: input => call("plan", input),
     whatIf: (input, changes) => call("whatif", { input, changes }),
     assessments: (action, extra) => call("assessments", { action, ...(extra || {}) }),

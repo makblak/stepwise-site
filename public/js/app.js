@@ -326,9 +326,11 @@
     } catch (e) { $("msg").textContent = "The share card couldn't be made in this browser."; $("msg").className = "msg err"; }
     finally { $("shareBtn").disabled = false; }
   });
-  $("reportBtn").addEventListener("click", () => {
+  $("reportBtn").addEventListener("click", async () => {
     if (!state.result || !state.pro) return;
-    P.printReport({ result: state.result, input: state.input || readInput(), email: state.user && state.user.email, history: state.history });
+    let chats = [];
+    try { chats = api.tutorChats ? await api.tutorChats() : []; } catch (e) { /* report still prints */ }
+    P.printReport({ result: state.result, input: state.input || readInput(), email: state.user && state.user.email, history: state.history, chats });
   });
 
   /* ---------- start with the example ---------- */

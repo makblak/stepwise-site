@@ -12,8 +12,9 @@
 
 ## Plans
 
-| | Free | Pro ($14.99 a month or $119 a year) |
+| | Free | Pro ($20 a month or $159 a year) |
 | --- | --- | --- |
+| Stepwise Tutor (AI tutor, Maths, Chemistry, Economics) | No | Up to 300 messages a month, 60 a day |
 | Runs | 3 per calendar month | Unlimited |
 | Chance, range, subject breakdown, summary | Yes | Yes |
 | Share card (image of the result) | Yes | Yes |
@@ -44,7 +45,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 5. Keep the **service_role** key for step 3. Never put it in any file or chat.
 
 ### 2. Stripe (test mode first)
-1. Product catalogue: add "ATAR Actuary Pro" with **two** recurring prices: A$14.99 monthly and A$119 yearly. Copy both **Price IDs** (`price_...`).
+1. Product catalogue: add "ATAR Actuary Pro" with **two** recurring prices: A$20 monthly and A$159 yearly. Copy both **Price IDs** (`price_...`).
 2. Settings, Billing, Customer portal: turn on cancelling subscriptions and updating payment methods. Optionally allow switching between the two prices.
 3. Copy the test **secret key** (`sk_test_...`) for step 3.
 
@@ -63,6 +64,9 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 | `STRIPE_WEBHOOK_SECRET` | from step 4 |
 | `SITE_URL` | e.g. `https://stepwisetutoring.com.au` |
 | `PRO_OPEN` | leave unset until you open Pro, then `true` |
+| `ANTHROPIC_API_KEY` | from console.anthropic.com (API keys). Set a monthly spend limit there too |
+| `RESEND_API_KEY`, `ALERT_EMAIL` | optional: email you when a tutor chat is flagged for safety |
+| `TUTOR_MODEL`, `TUTOR_EFFORT` | optional overrides (defaults `claude-sonnet-5-5`, `medium`) |
 
 4. Stripe, Developers, Webhooks, Add endpoint: `https://<your-site>/.netlify/functions/stripe-webhook`. Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy the signing secret into `STRIPE_WEBHOOK_SECRET`, then redeploy.
 5. Forms: after the first deploy, Forms, Notifications: email yourself new `enquiry` submissions.
@@ -88,7 +92,30 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 
 - **Marks you need** (`_lib/goals.js`): finds, by bisection, the smallest shift (the same for every subject, in state standard deviations) that gives a 50% and an 80% chance of the goal, using the engine's fixed random draws so the search is smooth. Each subject's shifted position is turned back into an HSC mark, and into changes from the rank and task mark the student entered (the engine's own rank and class-spread assumptions run backwards).
 - **Course chances** (`_lib/goals.js`): the share of the same 6,000 simulated ATARs that, plus the student's bonus points, reach each course's selection rank. Students enter the selection rank themselves; nothing about any university is stored in the site. The preference check follows UAC's rule that preferences are considered in order: it warns when nothing is safe and when a safe course sits above others.
-- **Strategist**: not self-serve. The pricing section links to the enquiry form with Strategist preselected (`index.html?topic=strategist`). Founding places are confirmed and billed by hand.
+- **Coach**: not self-serve. The pricing section links to the enquiry form with Coach preselected (`index.html?topic=coach`). Founding places are confirmed and billed by hand.
+
+## Stepwise Tutor (AI tutor, Pro)
+
+| Piece | What it does |
+| --- | --- |
+| `public/tutor.html`, `js/tutor-ui.js` | The chat page: subjects, chats list, photos (shrunk to 1600 px in the browser), quick buttons |
+| `js/render.js` | Markdown and LaTeX to safe HTML (everything escaped first; maths drawn with KaTeX in `public/vendor/katex`) |
+| `netlify/functions/tutor.mjs` | Streaming function: checks Pro and limits, transcribes photos with Haiku, streams Claude's reply as NDJSON, saves the turn |
+| `_lib/tutor-core.js` | All the rules: the tutor's instructions, limits, input cleaning, history, the safety marker. Tested in `tests/tutor.test.js` |
+| `tools/tutor-eval.mjs` | Accuracy and behaviour test against the real API. Run before every launch and after any change to the instructions |
+
+How it behaves: hints before answers; full worked solutions when asked or after an attempt; refuses work submitted for marks (NESA All My Own Work); stays on Maths, Chemistry and Economics; never keeps personal details; tells students it's an AI. If a message suggests a student may be unsafe it gives Kids Helpline and 000, and the chat is flagged (`tutor_conversations.flagged`) and, if `RESEND_API_KEY` and `ALERT_EMAIL` are set, you get an email. Check flagged chats the same day.
+
+Photos are never stored: Haiku transcribes each photo once and the text is saved with the message so later replies can still see the question.
+
+Cost check: the SQL at the bottom of `supabase/schema.sql` totals tokens by month.
+
+### Run the evaluation
+```
+ANTHROPIC_API_KEY=... node tools/tutor-eval.mjs            # all cases
+ANTHROPIC_API_KEY=... node tools/tutor-eval.mjs maths       # one subject
+```
+It prints each case, PASS or FAIL with the reason, and writes every reply to `build/tutor-eval/` so you can read them. Read the maths and chemistry replies yourself before launch: the automatic checks look for the right final answer and behaviour, not for every line of working.
 
 ## Data updates
 When UAC publishes a scaling report: add the year to `aggToAtar` and `yearWeights` in `netlify/functions/_lib/data.js`, update course rows, run `npm test`, deploy.

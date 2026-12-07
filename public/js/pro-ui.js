@@ -232,7 +232,7 @@ window.StepwisePro = (function () {
   }
 
   /* ---------- parent report (printed or saved as PDF) ---------- */
-  function printReport({ result, input, email, history }) {
+  function printReport({ result, input, email, history, chats }) {
     const r = result, today = new Date().toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
     const subjects = (input.subjects || []).map(s => s.course).join(", ");
     const moves = (r.top || []).map(o => `<li><b>${esc(o.course)}</b>: about ${o.step.marks} HSC marks${o.step.places ? ` or ${o.step.places} school places` : ""}, roughly ${o.step.hours} hours.</li>`).join("");
@@ -255,6 +255,13 @@ window.StepwisePro = (function () {
           return `<tr><td>${esc(n.course)}${n.outOf === 50 ? " (out of 50)" : ""}</td><td class="n">${n.hsc}${n.rank ? `, rank ${n.rank} of ${n.cohort}` : ""}</td><td class="n">${c(t.levels[0])}</td><td class="n">${c(t.levels[1])}</td></tr>`;
         }).join("")}</tbody></table></section>`
       : "";
+    const SUBJ = { maths: "Maths", chemistry: "Chemistry", economics: "Economics" };
+    const monthAgo = Date.now() - 30 * 864e5;
+    const recentChats = (chats || []).filter(c => new Date(c.updated_at).getTime() >= monthAgo);
+    const bySubj = Object.entries(recentChats.reduce((m, c) => { m[c.subject] = (m[c.subject] || 0) + 1; return m; }, {})).map(([k, n]) => `${SUBJ[k] || k} ${n}`).join(", ");
+    const tutor = recentChats.length
+      ? `<section><h2>Stepwise Tutor in the last 30 days</h2><p>${recentChats.length} chat${recentChats.length === 1 ? "" : "s"}: ${esc(bySubj)}.</p><ul>${recentChats.slice(0, 8).map(c => `<li>${fmtDate(c.updated_at)}, ${esc(SUBJ[c.subject] || "")}: ${esc(c.title)}</li>`).join("")}</ul></section>`
+      : "";
     const trend = (history || []).slice(-4).map(h => `<li>${fmtDate(h.created_at)}: ${pct(Number(h.p))} chance of ${f2(h.goal)}, middle estimate ${f2(h.median)}</li>`).join("");
 
     $("report").innerHTML = `
@@ -272,6 +279,7 @@ window.StepwisePro = (function () {
       <section><h2>This week's hours</h2>${hours}</section>
       <section><h2>Subject by subject</h2><table><thead><tr><th>Subject</th><th class="n">Likely HSC mark</th><th class="n">Likely scaled mark</th><th class="n">Counts in ATAR</th></tr></thead><tbody>${bd}</tbody></table></section>
       <section><h2>Recent assessment results</h2>${taskRows}</section>
+      ${tutor}
       ${trend ? `<section><h2>Chance over time</h2><ul>${trend}</ul></section>` : ""}
       <p class="fine">These are estimates for study planning, built from UAC's published scaling data for 2021 to 2025 and the marks and ranks entered. They are not a prediction or promise of any mark, ATAR or university offer. Course chances use the selection ranks and bonus points entered, which change every year. Scaling changes every year. ATAR Actuary by Stepwise Tutoring, not affiliated with UAC or NESA.</p>`;
     const done = () => { document.body.classList.remove("printing-report"); window.removeEventListener("afterprint", done); };

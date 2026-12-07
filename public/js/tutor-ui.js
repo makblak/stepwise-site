@@ -1,0 +1,229 @@
+// Stepwise Tutor page: account, chats, streaming replies, photos.
+(function () {
+  const api = window.StepwiseAPI, R = window.StepwiseRender;
+  const $ = id => document.getElementById(id);
+  const cfg = window.STEPWISE_CONFIG || {};
+  const proOpen = !!window.STEPWISE_PREVIEW || !!cfg.proOpen;
+  const MONTHLY = 300;
+  const SUBJ = { maths: "Maths", chemistry: "Chemistry", economics: "Economics" };
+  const PHOTO_MARK = "\n\n[Photo transcription]\n";
+  const state = { user: null, pro: false, subject: "maths", conv: null, chats: [], sending: false, image: null, used: 0 };
+
+  // Render the example conversation on the intro.
+  document.querySelectorAll(".tut-sample .bubble").forEach(b => { b.innerHTML = R.render(b.textContent); });
+
+  /* ---------- account ---------- */
+  function renderAccount() {
+    const a = $("acct");
+    if (!state.user) { a.innerHTML = '<button class="btn line small" type="button" data-signin>Sign in</button>'; return; }
+    a.innerHTML = `<span class="who">${R.esc(state.user.email)}</span><button class="textbtn" type="button" data-signout>Sign out</button>`;
+  }
+  async function refresh() {
+    const prof = state.user ? await api.profile() : null;
+    state.pro = !!(prof && prof.plan === "pro");
+    renderAccount();
+    $("intro").hidden = state.pro;
+    $("app").hidden = !state.pro;
+    $("introSignin").hidden = !!state.user;
+    const proBtn = $("introPro");
+    if (!proOpen) { proBtn.disabled = true; proBtn.textContent = "Pro opens soon"; }
+    if (state.pro) { await loadChats(); await updateUsed(); }
+  }
+  api.onUser(user => { state.user = user; refresh(); });
+
+  /* ---------- chats ---------- */
+  async function loadChats() {
+    state.chats = await api.tutorChats();
+    $("chats").innerHTML = state.chats.length
+      ? state.chats.map(c => `<li><button type="button" data-chat="${c.id}"${state.conv && state.conv.id === c.id ? ' aria-current="true"' : ""}><span class="s">${SUBJ[c.subject] || ""}</span>${R.esc(c.title)}</button></li>`).join("")
+      : '<li class="none">Your chats will appear here.</li>';
+  }
+  async function updateUsed() {
+    state.used = await api.tutorUsed();
+    showUsed(MONTHLY - state.used);
+  }
+  function showUsed(left) {
+    $("used").textContent = `${Math.max(0, left)} of ${MONTHLY} messages left this month`;
+  }
+  function setSubject(s, locked) {
+    state.subject = s;
+    $("subjPick").querySelectorAll("[data-subj]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.subj === s)));
+    $("subjPick").classList.toggle("locked", !!locked);
+  }
+  function newChat(subject) {
+    state.conv = null;
+    $("thread").innerHTML = "";
+    $("thread").appendChild(emptyEl);
+    $("chatTitle").textContent = "";
+    $("quick").hidden = true;
+    setSubject(subject || state.subject, false);
+    loadChats();
+    closeSide();
+    $("text").focus();
+  }
+  async function openChat(id) {
+    const c = state.chats.find(x => x.id === id);
+    if (!c) return;
+    state.conv = { id: c.id, subject: c.subject, title: c.title };
+    setSubject(c.subject, true);
+    $("chatTitle").textContent = c.title;
+    $("thread").innerHTML = '<p class="loading">Loading…</p>';
+    const msgs = await api.tutorMessages(id);
+    $("thread").innerHTML = "";
+    msgs.forEach(m => addBubble(m.role, m.content, m.had_image));
+    $("quick").hidden = !msgs.length;
+    scrollDown();
+    loadChats();
+    closeSide();
+  }
+  const emptyEl = $("empty");
+
+  /* ---------- messages ---------- */
+  function addBubble(role, content, hadImage, imgSrc) {
+    const row = document.createElement("div");
+    row.className = `msg-row ${role === "user" ? "user" : "ai"}`;
+    const b = document.createElement("div");
+    b.className = "bubble";
+    if (role === "user") {
+      const [text, transcript] = String(content || "").split(PHOTO_MARK);
+      let html = "";
+      if (imgSrc) html += `<img class="sent-photo" src="${imgSrc}" alt="Photo you sent">`;
+      else if (hadImage) html += `<span class="photo-chip">Photo</span>`;
+      if (text && text !== "(photo only)") html += R.render(text);
+      if (transcript) html += `<details class="transcript"><summary>What the tutor read from the photo</summary>${R.render(transcript)}</details>`;
+      b.innerHTML = html;
+    } else {
+      b.innerHTML = content ? R.render(content) : '<span class="typing" aria-label="Thinking"><i></i><i></i><i></i></span>';
+    }
+    row.appendChild(b);
+    if (emptyEl.parentNode) emptyEl.remove();
+    $("thread").appendChild(row);
+    return b;
+  }
+  function scrollDown() { const t = $("thread"); t.scrollTop = t.scrollHeight; }
+  const nearBottom = () => { const t = $("thread"); return t.scrollHeight - t.scrollTop - t.clientHeight < 120; };
+
+  async function send(text) {
+    if (state.sending) return;
+    text = (text || "").trim();
+    const image = state.image;
+    if (!text && !image) { $("text").focus(); return; }
+    state.sending = true; $("send").disabled = true; $("tutMsg").textContent = ""; $("tutMsg").className = "msg";
+    addBubble("user", text || "(photo only)", false, image);
+    $("text").value = ""; autosize(); clearImage();
+    const bubble = addBubble("assistant", "");
+    scrollDown();
+    let reply = "", frame = 0, failed = null;
+    const paint = () => { frame = 0; const stick = nearBottom(); bubble.innerHTML = R.render(reply) || bubble.innerHTML; if (stick) scrollDown(); };
+    try {
+      const res = await api.tutor({ subject: state.subject, text, image, conversationId: state.conv ? state.conv.id : null }, ev => {
+        if (ev.t === "meta") {
+          state.conv = { id: ev.conversationId, subject: state.subject, title: ev.title };
+          setSubject(state.subject, true);
+          $("chatTitle").textContent = ev.title || "";
+          showUsed(ev.left);
+        } else if (ev.t === "d") {
+          reply += ev.v;
+          if (!frame) frame = requestAnimationFrame(paint);
+        } else if (ev.t === "error") failed = ev.message;
+      });
+      if (res.status !== 200) failed = (res.data && res.data.message) || "The tutor couldn't answer just now. Try again in a minute.";
+      if (res.status === 401) openSignin("Your sign-in has expired. Enter your email to get a new link.");
+    } catch (e) {
+      failed = "Couldn't reach the tutor. Check your connection and try again.";
+    }
+    if (frame) cancelAnimationFrame(frame);
+    paint();
+    if (failed) {
+      if (!reply) bubble.closest(".msg-row").remove();
+      $("tutMsg").textContent = failed; $("tutMsg").className = "msg err";
+    }
+    $("quick").hidden = !reply;
+    state.sending = false; $("send").disabled = false;
+    loadChats();
+  }
+
+  /* ---------- photos: shrunk in the browser before sending ---------- */
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.85);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function clearImage() { state.image = null; $("attach").hidden = true; $("photo").value = ""; }
+  $("photo").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      state.image = await shrink(f);
+      $("attachImg").src = state.image; $("attach").hidden = false;
+    } catch (err) {
+      clearImage(); $("tutMsg").textContent = "That photo couldn't be opened. Try a JPEG or PNG."; $("tutMsg").className = "msg err";
+    }
+  });
+  $("attachX").addEventListener("click", clearImage);
+
+  /* ---------- composer ---------- */
+  function autosize() { const t = $("text"); t.style.height = "auto"; t.style.height = Math.min(200, t.scrollHeight) + "px"; }
+  $("text").addEventListener("input", autosize);
+  const touch = matchMedia("(pointer: coarse)").matches;
+  $("text").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !touch && !e.isComposing) { e.preventDefault(); send($("text").value); }
+  });
+  $("composer").addEventListener("submit", e => { e.preventDefault(); send($("text").value); });
+  $("quick").addEventListener("click", e => {
+    const b = e.target.closest("[data-quick]");
+    if (!b) return;
+    const q = b.dataset.quick;
+    if (q.endsWith(" ")) { $("text").value = q; autosize(); $("text").focus(); } // "Check my answer": student adds their answer
+    else send(q);
+  });
+  $("subjPick").addEventListener("click", e => {
+    const b = e.target.closest("[data-subj]");
+    if (!b || b.dataset.subj === state.subject && !state.conv) return;
+    if (state.conv) newChat(b.dataset.subj); else setSubject(b.dataset.subj, false);
+  });
+  $("newChat").addEventListener("click", () => newChat());
+  $("chats").addEventListener("click", e => { const b = e.target.closest("[data-chat]"); if (b) openChat(Number(b.dataset.chat)); });
+
+  // Chats drawer on phones
+  function closeSide() { $("side").classList.remove("open"); $("sideToggle").setAttribute("aria-expanded", "false"); }
+  $("sideToggle").addEventListener("click", () => {
+    const open = !$("side").classList.contains("open");
+    $("side").classList.toggle("open", open); $("sideToggle").setAttribute("aria-expanded", String(open));
+  });
+
+  /* ---------- sign-in and upgrade ---------- */
+  function openSignin(note) { $("signin").hidden = false; $("signinMsg").textContent = note || ""; setTimeout(() => $("email").focus(), 30); }
+  const closeSignin = () => { $("signin").hidden = true; };
+  async function upgrade(interval) {
+    if (!proOpen) return;
+    if (!state.user) { openSignin("Sign in first, then you can get Pro."); return; }
+    const { status, data } = await api.checkout(interval);
+    if (status === 200 && data.url) location.href = data.url;
+    else { $("introNote").textContent = data.message || "Checkout couldn't start. Try again in a minute."; }
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-signin],[data-upgrade],[data-signout]");
+    if (!t) return;
+    if (t.hasAttribute("data-signin")) openSignin();
+    if (t.hasAttribute("data-upgrade")) upgrade(t.getAttribute("data-upgrade"));
+    if (t.hasAttribute("data-signout")) api.signOut();
+  });
+  $("signinClose").addEventListener("click", closeSignin);
+  $("signin").addEventListener("click", e => { if (e.target === $("signin")) closeSignin(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeSignin(); closeSide(); } });
+  $("signinForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const m = $("signinMsg");
+    try { await api.signIn($("email").value.trim()); m.textContent = "Check your email for the sign-in link."; m.className = "msg"; }
+    catch (err) { m.textContent = err.message || "That didn't work. Check the email address and try again."; m.className = "msg err"; }
+  });
+})();
