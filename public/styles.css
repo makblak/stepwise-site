@@ -627,3 +627,10 @@ table.need td.go, table.prac td:last-child { text-align: right; vertical-align: 
 .report .textbtn.small:hover { opacity: 1; }
 .report-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .report-form input { flex: 1 1 200px; min-width: 0; font: inherit; font-size: 0.85rem; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line, #ccc); background: transparent; color: inherit; }
+/* The Early access note sits in its own row, so it never takes the thread's flexible row (and hiding it doesn't shift the others). */
+.tut-main { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+.tut-main > .tut-head { grid-row: 1; }
+.tut-main > .early-note { grid-row: 2; }
+.tut-main > .thread { grid-row: 3; }
+.tut-main > .quick { grid-row: 4; }
+.tut-main > .composer { grid-row: 5; }

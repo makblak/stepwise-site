@@ -86,6 +86,7 @@ window.STEPWISE_PREVIEW = true;
     // Tutor: canned replies, so the page can be tried without an API key.
     async tutorChats() { return mode === "pro" ? chats.slice() : []; },
     async tutorMessages(id) { return (chatMsgs[id] || []).slice(); },
+    async report(body) { return { status: body && body.excerpt ? 200 : 400, body: { ok: true } }; },
     async tutorUsed() { return mode === "pro" ? tutorUsed : 0; },
     async practice() {
       if (mode !== "pro") return [];

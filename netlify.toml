@@ -1,7 +1,7 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
-  command = "npm run example"
+  command = "node tools/prelaunch-guard.js && npm run example"
 
 [functions]
   node_bundler = "esbuild"
