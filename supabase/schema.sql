@@ -180,3 +180,20 @@ grant all on public.practice_results to service_role;
 -- Monthly AI cost check (run in the SQL editor): tokens per month, all students.
 -- select date_trunc('month', created_at) m, sum(input_tokens) input, sum(cache_read_tokens) cached, sum(output_tokens) output
 --   from public.tutor_messages where role = 'assistant' group by 1 order by 1;
+
+-- "Report this answer" (Dec 2026)
+create table if not exists public.tutor_reports (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  conversation_id bigint references public.tutor_conversations (id) on delete set null,
+  subject text not null check (char_length(subject) <= 40),
+  excerpt text not null check (char_length(excerpt) <= 1500),
+  note text check (char_length(note) <= 500),
+  resolved boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists tutor_reports_time on public.tutor_reports (created_at desc);
+alter table public.tutor_reports enable row level security;
+revoke all on public.tutor_reports from anon, authenticated;
+grant all on public.tutor_reports to service_role;
+grant usage, select on all sequences in schema public to service_role;

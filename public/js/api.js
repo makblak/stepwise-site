@@ -62,6 +62,7 @@ window.StepwiseAPI = (function () {
       const { data } = await sb.from("practice_results").select("subject, topic, marks, out_of, created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
       return data || [];
     },
+    report(body) { return call("report", body); },
     async tutorUsed() {
       if (!sb) return 0;
       const now = new Date(), start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();

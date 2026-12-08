@@ -32,8 +32,14 @@ const GOOD = {
   "e-real-gdp": "Real growth is about 1.8%.", "e-ped": "PED $= -0.5$, so demand is inelastic.", "e-tot": "ToT index $= 88$", "e-cash-rate": "Higher rates reduce consumption and investment.",
   "e-multiplier": "Multiplier $= 5$, so income rises by \\$10 billion.", "e-unemployment": "Unemployment rate $= 4.0\\%$", "e-participation": "Participation rate $= 67\\%$",
   "e-cpi": "Inflation $= 3.5\\%$", "e-exchange": "A\\$2000",
+  "p-horizontal-launch": "$t \\approx 3.03$ s and the range is $60.6$ m.", "p-max-height": "$h \\approx 34.4$ m", "p-centripetal": "$F = 5400$ N, provided by friction between the tyres and the road.",
+  "p-orbital": "$v \\approx 7.56 \\times 10^3$ m/s", "p-qvb": "$F = 1.6 \\times 10^{-13}$ N", "p-motor-effect": "$F = 0.24$ N", "p-transformer": "$V_s = 12$ V, so it is a step-down transformer.",
+  "p-photoelectric": "$K_{max} \\approx 1.84$ eV", "p-time-dilation": "$t = 5.0$ s", "p-de-broglie": "$\\lambda = 3.64 \\times 10^{-10}$ m", "p-half-life": "Mass remaining $= 5$ g", "p-wien": "$T \\approx 5.8 \\times 10^3$ K", "p-balmer": "$\\lambda \\approx 656$ nm",
+  "bi-monohybrid": "Genotype ratio 1:2:1 and phenotype ratio 3:1.", "bi-x-linked": "Each son has a 50\\% chance; 0\\% of daughters are colour blind.", "bi-codominance": "1:2:1 red : roan : white", "bi-allele-frequency": "$p = 0.6$", "bi-incidence": "50 per 100 000",
+  "bs-current-ratio": "Current ratio $= 1.5:1$, which shows acceptable liquidity.", "bs-gearing": "Debt to equity $= 0.8$", "bs-gp-ratio": "GP ratio $= 40\\%$", "bs-roe": "ROE $= 12\\%$", "bs-break-even": "Break-even $= 500$ units",
+  "g-gradient": "Gradient $= 1:20$ or $0.05$", "g-scale": "Real distance $= 1$ km", "g-density": "$2500$ people per km²", "g-percent-change": "Percentage change $= 25\\%$",
 };
-const BAD = { "ma-loan": "$608.40$", "me1-inequality": "$x \\le -4$ or $x \\ge 3$", "c-mixed-ph": "pH = 1.65", "ms2-probability": "$\\frac{25}{64}$", "e-cpi": "3.4%", "me2-complex-sqrt": "$\\pm(3 + 2i)$" };
+const BAD = { "ma-loan": "$608.40$", "me1-inequality": "$x \\le -4$ or $x \\ge 3$", "c-mixed-ph": "pH = 1.65", "ms2-probability": "$\\frac{25}{64}$", "e-cpi": "3.4%", "me2-complex-sqrt": "$\\pm(3 + 2i)$", "p-qvb": "$1.6 \\times 10^{-19}$ C", "p-balmer": "486 nm", "bi-allele-frequency": "0.4", "g-density": "250 per km²" };
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("FAIL " + m)); };
 for (const [subject, qs] of Object.entries(BANKS)) {

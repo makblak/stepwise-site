@@ -54,7 +54,8 @@
       const last = h && h[h.length - 1];
       mine = [...new Set(((last && last.inputs && last.inputs.subjects) || []).map(x => TS.fromCourse(x.course)).filter(Boolean))];
     } catch (e) { /* no history yet */ }
-    const opt = s => `<option value="${s.id}"${s.live || window.STEPWISE_PREVIEW_ALL ? "" : " disabled"}>${R.esc(s.label)}${s.live ? "" : " (opening soon)"}</option>`;
+    const tag = s => (s.status === "early" ? " (early access)" : s.live ? "" : " (opening soon)");
+    const opt = s => `<option value="${s.id}"${s.live || window.STEPWISE_PREVIEW_ALL ? "" : " disabled"}>${R.esc(s.label)}${tag(s)}</option>`;
     mine = mine.filter(id => TS.byId[id].live);
     let html = mine.length ? `<optgroup label="Your subjects">${mine.map(id => opt(TS.byId[id])).join("")}</optgroup>` : "";
     const groups = [...new Set(TS.SUBJECTS.map(s => s.group))];
@@ -72,6 +73,8 @@
     state.subject = s;
     $("subjPick").value = s;
     $("subjPick").classList.toggle("locked", !!locked);
+    const sub = TS.byId[s];
+    $("earlyNote").hidden = !(sub && sub.status === "early");
   }
   function newChat(subject) {
     state.conv = null;
@@ -121,9 +124,32 @@
       b.innerHTML = content ? R.render(content) : '<span class="typing" aria-label="Thinking"><i></i><i></i><i></i></span>';
     }
     row.appendChild(b);
+    if (role !== "user" && content) row.appendChild(reportBtn(b));
     if (emptyEl.parentNode) emptyEl.remove();
     $("thread").appendChild(row);
     return b;
+  }
+  // "Report this answer": a short note sent to Stepwise with the start of the reply, so wrong
+  // answers get fixed. Inline form, no browser dialogs.
+  function reportBtn(bubble) {
+    const wrap = document.createElement("div");
+    wrap.className = "report";
+    wrap.innerHTML = '<button type="button" class="textbtn small">Report this answer</button>';
+    wrap.querySelector("button").addEventListener("click", () => {
+      wrap.innerHTML = '<form class="report-form"><label class="sr" for="rn">What looks wrong?</label>' +
+        '<input type="text" maxlength="500" placeholder="What looks wrong? (optional)" aria-label="What looks wrong?">' +
+        '<button class="btn line small" type="submit">Send report</button><button class="textbtn small" type="button" data-x>Cancel</button></form>';
+      const f = wrap.querySelector("form");
+      f.querySelector("[data-x]").addEventListener("click", () => { wrap.replaceWith(reportBtn(bubble)); });
+      f.addEventListener("submit", async e => {
+        e.preventDefault();
+        f.querySelector("[type=submit]").disabled = true;
+        const r = await api.report({ conversationId: state.conv ? state.conv.id : null, subject: state.subject, excerpt: bubble.textContent.slice(0, 1500), note: f.querySelector("input").value });
+        wrap.innerHTML = r.status === 200 ? '<p class="muted small">Thanks. Stepwise will check this answer.</p>' : '<p class="msg err">The report couldn\'t be sent. Try again later.</p>';
+      });
+      f.querySelector("input").focus();
+    });
+    return wrap;
   }
   function scrollDown() { const t = $("thread"); t.scrollTop = t.scrollHeight; }
   const nearBottom = () => { const t = $("thread"); return t.scrollHeight - t.scrollTop - t.clientHeight < 120; };
@@ -170,6 +196,7 @@
       chip.textContent = results.map(r => `Recorded in your plan: ${r.topic}, ${r.marks}/${r.outOf}`).join(" · ");
       bubble.appendChild(chip);
     }
+    if (reply) bubble.closest(".msg-row").appendChild(reportBtn(bubble));
     $("quick").hidden = !reply;
     state.sending = false; $("send").disabled = false;
     loadChats();
