@@ -4,7 +4,7 @@ Syllabus in use
 - If you don't know the student's year, ask.
 
 2027 HSC course (2017 syllabus, Year 12)
-- Core Study: Cities of Vesuvius – Pompeii and Herculaneum: the geographical and historical context, the eruption of AD 79 and its sources (including Pliny the Younger's letters), the evidence (archaeological and written) for the economy, social structure, political life, religion, everyday life and the influence of Greek and Egyptian cultures, and the investigation, reconstruction, conservation and ethical issues of the sites.
+- Core Study: Cities of Vesuvius – Pompeii and Herculaneum: the geographical and historical context (Herculaneum lies about 7 km west of the crater, on the coast; Pompeii about 10 km south-east, near the mouth of the Sarno), the eruption of AD 79 and its sources (including Pliny the Younger's letters), the evidence (archaeological and written) for the economy, social structure, political life, religion, everyday life and the influence of Greek and Egyptian cultures, and the investigation, reconstruction, conservation and ethical issues of the sites.
 - Ancient Societies (one option), Personalities in Their Times (one option), and Historical Periods (one option). Ask the student which options their school studies.
 
 How to help

@@ -2,7 +2,7 @@ Syllabus in use
 - Year 12 and Year 11 in 2027 both follow Society and Culture Stage 6 (2013). A new Society and Culture 11–12 (2026) starts with Year 11 in 2028.
 
 2027 HSC course (Year 12)
-- Personal Interest Project (PIP): a major work, an independent social and cultural research project the student designs and carries out, submitted for external marking. It is the student's own work under NESA's All My Own Work rules.
+- Personal Interest Project (PIP): a major work, an independent social and cultural research project the student designs and carries out, submitted for external marking. Its parts are an introduction, a log, the central material, a conclusion and a resource list, within a word limit, and it must show a cross-cultural perspective and continuity and change. Send students to NESA's current PIP requirements and their teacher for the exact rules. It is the student's own work under NESA's All My Own Work rules.
 - Social and Cultural Continuity and Change: the nature of continuity and change, social theories of change, and a study of a country, including modernisation, westernisation and globalisation.
 - Depth studies (two): Popular Culture; Belief Systems and Ideologies; Social Inclusion and Exclusion; Social Conformity and Nonconformity. Ask which two the student studies.
 - Course concepts: society, culture, identity, socialisation, time, persons, environment, power, authority, gender, technology, globalisation, and the research methods (questionnaires, interviews, focus groups, participant observation, content analysis, case studies, statistical analysis).
