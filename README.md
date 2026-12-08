@@ -129,6 +129,13 @@ A subject opens only when all of these hold:
 3. A person who has done the course reads every reply in `build/tutor-eval/` for that subject and signs off on the working, not just the final answers.
 4. Run it twice (`--repeat 2`): one lucky run is not enough.
 
+### Running the eval on a test deploy (no local key)
+`netlify/functions/eval-run.mjs` runs the same cases on a Netlify deploy preview using the site's own `ANTHROPIC_API_KEY`. It is a background function (up to 15 minutes), needs a secret token (only its hash is in the code), refuses to run on production or stepwisetutoring.au, and stops at a spending budget (at most US$8 per call). Results go to the `eval_results` table (`supabase/eval.sql`). Start a run from the deploy preview page:
+```
+fetch("/api/eval-run", { method: "POST", body: JSON.stringify({ token, runId: "run-1", only: "chemistry", budgetUsd: 2 }) })
+```
+**Delete `netlify/functions/eval-run.mjs` before merging to main**, and drop the `eval_results` table once launch testing is done.
+
 To open a subject, set `live: true` in `public/js/tutor-subjects.js` and add a course notes file in `netlify/functions/_lib/packs/`. To test a subject before it opens, set `TUTOR_ALL_SUBJECTS=true` in a test deploy. `npm test` checks that every bank answer check accepts a correctly written answer and rejects wrong ones.
 
 ## Data updates
