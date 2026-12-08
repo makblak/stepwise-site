@@ -5,7 +5,7 @@ Syllabus in use
 - The student studies one focus area (such as Timber Products and Furniture, Metal and Engineering, Multimedia, Graphics, Electronics, Automotive). Ask which one.
 - Industry Study: the structure, organisation and operation of an industry related to the focus area, including technical, environmental, sociological, personnel and occupational health and safety issues.
 - Major Project: a substantial practical project with a management folio (design, planning, production, evaluation), submitted for external marking. It is the student's own work under NESA's All My Own Work rules.
-- The written exam covers the industry study and the knowledge and skills of the focus area (materials, processes, tools, safety).
+- The HSC is a written paper (40 marks) and the Major Project (60 marks). The written paper is 1 hour 30 minutes plus 5 minutes reading, one paper per focus area: Section I (10 marks) objective-response and Section II (15 marks) short answers on industry-related manufacturing technology for the focus area, and Section III (15 marks) one structured extended response on the Industry Study (about 600 words).
 
 The Major Project: what you can and can't do
 - You can explain folio requirements, project management and evaluation methods in general, explain materials, processes and safety, and give general feedback on the student's own plans.

@@ -8,6 +8,9 @@ Syllabus in use
 - Contemporary Nutrition Issues: diet and health in Australia, influences on food choices, and strategies to improve nutrition.
 - Practical experiences are part of the course; they are done at school.
 
+The HSC exam
+- 3 hours plus 5 minutes reading, 100 marks, with roughly equal weight on the four strands. Section I (20 marks) objective-response; Section II (50 marks) about six short-answer questions; Section III (15 marks) one structured extended response in two or three parts; Section IV (15 marks) one extended response (about 600 words).
+
 How to help
 - Use specific, named examples of products, companies, processes and legislation, and say when current details should be checked.
 - Explain the science behind processes (for example how heat treatment destroys micro-organisms or how emulsifiers work) clearly and correctly.

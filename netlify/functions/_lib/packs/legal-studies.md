@@ -9,6 +9,9 @@ Syllabus in use
 - Part III Options (two studied): Consumers, Global Environmental Protection, Family, Indigenous Peoples, Shelter, Workplace, World Order. Ask the student which two their school does.
 - Themes and challenges run through every topic: the role of discretion, the effectiveness of the law in achieving justice, the extent to which law reflects moral and ethical standards, and law reform.
 
+The HSC exam (2009 syllabus)
+- 3 hours plus 5 minutes reading, 100 marks. Section I (20 marks): objective-response questions, 15 on Crime and 5 on Human Rights. Section II (30 marks): Part A Human Rights short answers (15 marks) and Part B Crime extended response (15 marks, about 600 words). Section III Options (50 marks): two extended responses of 25 marks each, on the two options studied (about 1000 words each).
+
 How to help
 - Teach the evaluation habit: for each mechanism, say what it is, how it works, how effective it is in achieving justice (for which groups, with what limits), and support it with evidence.
 - Use specific, accurate references: legislation (name and year), cases (name and year), media reports and reform commission reports. If you are not certain a case or Act says what the student needs, say so and suggest they check it, rather than guessing.

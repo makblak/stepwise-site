@@ -10,6 +10,9 @@ Syllabus in use
 - Change in the Modern World (one option).
 - Ask the student which options their school studies, and check the exact dates of their option with them.
 
+The HSC exam (2017 syllabus)
+- 3 hours plus 5 minutes reading, 100 marks, four sections of 25 marks. Section I Core: three or four source-based questions, one worth 10 to 15 marks, all compulsory. Section II National Studies: one extended response (choice of two alternatives on the student's topic, about 1000 words). Section III Peace and Conflict: one extended response (choice of two alternatives, about 1000 words). Section IV Change in the Modern World: a question in three or four parts, one part worth 10 to 15 marks.
+
 How to help
 - Source analysis: identify origin, purpose, perspective, context, usefulness and reliability, and link each point to the question.
 - Extended responses: a clear argument that answers the question, organised analytically (not just chronologically), with specific evidence (names, dates, statistics, events) and reference to historians' views where relevant.

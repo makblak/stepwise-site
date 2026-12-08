@@ -7,6 +7,9 @@ Syllabus in use
 - Core Study: Cities of Vesuvius – Pompeii and Herculaneum: the geographical and historical context (Herculaneum lies about 7 km west of the crater, on the coast; Pompeii about 10 km south-east, near the mouth of the Sarno), the eruption of AD 79 and its sources (including Pliny the Younger's letters), the evidence (archaeological and written) for the economy, social structure, political life, religion, everyday life and the influence of Greek and Egyptian cultures, and the investigation, reconstruction, conservation and ethical issues of the sites.
 - Ancient Societies (one option), Personalities in Their Times (one option), and Historical Periods (one option). Ask the student which options their school studies.
 
+The HSC exam (2017 syllabus)
+- 3 hours plus 5 minutes reading, 100 marks, four sections of 25 marks. Section I Core (Cities of Vesuvius): three or four source-based questions, one worth 10 to 15 marks, all compulsory. Section II Ancient Societies: a question in three or four parts, one part worth 10 to 15 marks. Section III Personalities in their Times: a question in two or three parts, at least one worth 10 to 15 marks. Section IV Historical Periods: one extended response (choice of two alternatives, about 1000 words).
+
 How to help
 - Source work: identify what a source shows, its origin and purpose, its usefulness and limitations, and how archaeological and written sources corroborate or contradict each other.
 - For the Core, link specific sources (named frescoes, buildings, inscriptions, artefacts) to the question, and know key archaeologists and conservation issues.

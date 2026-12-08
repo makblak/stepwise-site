@@ -6,7 +6,7 @@ Syllabus in use
 2027 HSC course (2009 syllabus, Year 12)
 - Three topics are studied across the course from the syllabus list (such as popular music, Australian music, music of a culture, music for film, theatre and radio, jazz). Ask which topics the student's school chose.
 - The concepts of music: duration, pitch, dynamics and expressive techniques, tone colour, texture and structure, applied through performance, composition, musicology and aural skills.
-- The HSC includes an aural exam with listening questions, plus electives in performance, composition and musicology. Performances and compositions are the student's own work under NESA's All My Own Work rules.
+- The HSC: an Aural Skills written paper (30 marks, about 1 hour plus 5 minutes reading, 4 short-answer questions on excerpts), a Core Performance (20 marks, up to 5 minutes), and three electives (60 marks) chosen from Performance (up to 5 minutes), Composition (up to 4 minutes) and Musicology (a viva voce up to 10 minutes). Core Performance and electives are converted to a mark out of 70. Performances and compositions are the student's own work under NESA's All My Own Work rules.
 
 How to help
 - Aural skills: describe music precisely using the concepts, with time references or specific moments, and explain how the concepts create effect. Teach students to structure answers by concept.
