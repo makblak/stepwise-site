@@ -11,3 +11,12 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# The .mjs functions (streaming tutor, eval) load Supabase with require/import at run time,
+# and Netlify doesn't package it for them unless told to. Without this they fail with
+# "Cannot find module '@supabase/supabase-js'".
+[functions.tutor]
+  external_node_modules = ["@supabase/supabase-js"]
+
+[functions.eval-run]
+  external_node_modules = ["@supabase/supabase-js"]
