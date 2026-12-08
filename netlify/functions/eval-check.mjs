@@ -18,6 +18,9 @@ export default async (req, context) => {
   const out = {
     context: ctx, host, node: process.version,
     has: { ANTHROPIC_API_KEY: !!process.env.ANTHROPIC_API_KEY, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: !!process.env.SUPABASE_SERVICE_ROLE_KEY },
+    // Shape of the key only, never the key: catches a pasted name, quotes, spaces or a cut-off key.
+    keyShape: (k => ({ length: k.length, startsWithSkAnt: k.startsWith("sk-ant-"), hasWhitespace: /\s/.test(k), hasQuotes: /["']/.test(k), hasEquals: k.includes("=") }))(process.env.ANTHROPIC_API_KEY || ""),
+    supabaseVarNames: Object.keys(process.env).filter(n => /SUPABASE/i.test(n)),
     model: T.CONFIG.model, apiVersion: T.CONFIG.apiVersion,
   };
   try {
