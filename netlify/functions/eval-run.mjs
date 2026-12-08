@@ -4,7 +4,7 @@
 // Refuses to run on the production deploy or the stepwisetutoring.au domain, and needs a token
 // whose SHA-256 hash is below. Stops at a spending budget and before Netlify's 15-minute limit.
 import crypto from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import rest from "./_lib/rest.js";
 import { select, runCase } from "../../tools/eval-core.mjs";
 
 const TOKEN_SHA256 = "c21b7b35379a8c9fdade3f55e841d1a28a0a4dbbb37e1221f112146695afbd5f";
@@ -15,7 +15,7 @@ export const config = { background: true, path: "/api/eval-run" };
 
 // Exported so the local dry run can swap in a stand-in database.
 export const store = {
-  db: () => createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }),
+  db: () => rest.createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }),
 };
 async function save(row) {
   const { error } = await store.db().from("eval_results").insert(row);

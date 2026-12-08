@@ -4,6 +4,9 @@
 import server from "./_lib/server.js";
 import core from "./_lib/tutor-core.js";
 import goals from "./_lib/goals.js";
+import rest from "./_lib/rest.js";
+
+server.useClient(rest.createClient);
 
 const { db, bearer, userFromToken, isPro } = server;
 const API = "https://api.anthropic.com/v1/messages";
