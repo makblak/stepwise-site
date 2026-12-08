@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ask the Actuary</title>
+<meta name="description" content="The ATAR Actuary's AI tutor: it knows your ATAR goal and the marks you need, sets and marks HSC-style practice on the topics that matter most, and gives hints before answers. Part of ATAR Actuary Pro.">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="tutor-page">
+<header class="bar">
+  <div class="wrap">
+    <a class="word" href="atar-actuary.html" aria-label="ATAR Actuary">
+      <img class="logo logo-light" src="img/stepwise-icon.png" alt="" width="42" height="33"><img class="logo logo-dark" src="img/stepwise-icon-dark.png" alt="" width="42" height="33">
+      ATAR Actuary
+    </a>
+    <nav aria-label="Main">
+      <span class="tabs" aria-label="ATAR Actuary"><a href="atar-actuary.html">Plan</a><a href="tutor.html" aria-current="page">Ask the Actuary</a></span>
+      <a class="mid" href="index.html">Stepwise Tutoring</a>
+    </nav>
+    <div class="acct" id="acct"><button class="btn line small" type="button" data-signin>Sign in</button></div>
+  </div>
+</header>
+
+<main>
+  <!-- Shown to anyone without Pro -->
+  <section class="tut-intro wrap" id="intro" aria-labelledby="h-intro">
+    <div class="tut-intro-copy">
+      <h1 id="h-intro">Ask the Actuary</h1>
+      <p>Other AI tutors help you study. The ATAR Actuary knows what's worth studying. It knows your goal, your marks and the marks you need, so it aims every session at the topics worth the most to your ATAR, then teaches them the way HSC markers want them answered.</p>
+      <ul class="tut-points">
+        <li><b>Aimed at your ATAR.</b> It starts from your target marks and weakest topics, not a generic syllabus list.</li>
+        <li><b>HSC-style practice, marked like the HSC.</b> It sets questions on your course, marks your answers out of the marks available, shows where marks were lost, and records them in your plan.</li>
+        <li><b>Hints before answers.</b> It asks what you've tried and gives one step at a time.</li>
+        <li><b>Photos of your working.</b> It reads your handwriting and finds where it went wrong.</li>
+        <li><b>Feedback, not ghost-writing.</b> In essay subjects it helps you plan and improves your own drafts. It won't write work you hand in, or any part of a major work, which keeps you inside NESA's All My Own Work rules.</li>
+        <li><b>Tested before it opens.</b> Each subject opens only after it passes our accuracy tests on HSC-style questions. Open now: Mathematics Standard 2, Advanced, Extension 1 and 2, Chemistry and Economics. More subjects open as they pass.</li>
+        <li><b>Parents can see it's used well.</b> The Pro parent report lists the chats and practice each month.</li>
+      </ul>
+      <div class="runrow">
+        <button class="btn go" type="button" data-upgrade="month" id="introPro">Get Pro, $30 a month</button>
+        <button class="btn line" type="button" data-signin id="introSignin">Already on Pro? Sign in</button>
+      </div>
+      <p class="muted small" id="introNote">Part of ATAR Actuary Pro, with the full planner. A$30 a month or A$239 a year. Fair use up to 300 messages a month.</p>
+    </div>
+    <figure class="tut-sample" aria-label="Example conversation">
+      <div class="msg-row user"><div class="bubble">How do I differentiate $y = x^2e^{3x}$?</div></div>
+      <div class="msg-row ai"><div class="bubble">That's two functions multiplied together, so use the product rule: $\frac{d}{dx}(uv) = u'v + uv'$. What are $u$ and $v$ here, and what's the derivative of each?</div></div>
+      <div class="msg-row user"><div class="bubble">$u = x^2$ so $u' = 2x$. $v = e^{3x}$ so $v' = 3e^{3x}$.</div></div>
+      <div class="msg-row ai"><div class="bubble">Exactly. Now put them into the rule:
+$$\frac{dy}{dx} = 2x\,e^{3x} + x^2\cdot 3e^{3x}$$
+Both terms share $x\,e^{3x}$. Can you take it out as a common factor?</div></div>
+      <figcaption>Example. The tutor gives the next step, not the whole answer.</figcaption>
+    </figure>
+  </section>
+
+  <!-- The tutor itself, for Pro -->
+  <section class="tut wrap" id="app" hidden aria-label="Ask the Actuary">
+    <aside class="tut-side" id="side">
+      <button class="btn go small" type="button" id="newChat">New chat</button>
+      <p class="tut-used" id="used"></p>
+      <nav aria-label="Your chats"><ol class="chats" id="chats"></ol></nav>
+    </aside>
+    <div class="tut-main">
+      <div class="tut-head">
+        <button class="btn line small side-toggle" type="button" id="sideToggle" aria-controls="side" aria-expanded="false">Chats</button>
+        <label class="subj-pick"><span class="sr">Subject</span><select id="subjPick" aria-label="Subject"></select></label>
+        <span class="tut-title" id="chatTitle"></span>
+      </div>
+      <div class="thread" id="thread" aria-live="polite">
+        <div class="empty" id="empty">
+          <h2>What are you working on?</h2>
+          <p>Ask a question, add a photo of your working, or ask for a practice question and the Actuary will pick the topic most worth your time. Say if something is for an assessment task: it will help you understand it, but won't do it for you.</p>
+          <div class="runrow"><button class="btn go small" type="button" id="startPractice">Start a practice session</button></div>
+        </div>
+      </div>
+      <div class="quick" id="quick" hidden>
+        <button type="button" data-quick="Give me an HSC-style practice question on the topic most worth my time.">Practice question</button>
+        <button type="button" data-quick="Give me the next hint, not the full answer.">Next hint</button>
+        <button type="button" data-quick="Show me the full worked solution, step by step.">Full solution</button>
+        <button type="button" data-quick="Here's my answer. Can you check it and tell me where I went wrong? ">Check my answer</button>
+        <button type="button" data-quick="Give me a similar question to practise, without the answer.">Similar question</button>
+      </div>
+      <form class="composer" id="composer">
+        <div class="attach" id="attach" hidden><img id="attachImg" alt="Photo to send"><button type="button" class="x" id="attachX" aria-label="Remove photo">×</button></div>
+        <div class="compose-row">
+          <label class="photo-btn" title="Add a photo">
+            <input type="file" id="photo" accept="image/*" hidden>
+            <span aria-hidden="true">+</span><span class="sr">Add a photo of your question or working</span>
+          </label>
+          <textarea id="text" rows="1" maxlength="4000" placeholder="Ask a question" aria-label="Your question"></textarea>
+          <button class="btn go" type="submit" id="send">Send</button>
+        </div>
+        <p class="disclose">Ask the Actuary is an AI, not a person. It can make mistakes, so check important answers against your notes or teacher. Photos are read and then discarded.</p>
+        <span class="msg" id="tutMsg" role="status"></span>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>ATAR Actuary by <a href="index.html">Stepwise Tutoring</a>. Tutor replies are written by Claude, an AI made by Anthropic. Not affiliated with UAC or NESA.</span>
+    <nav aria-label="Footer">
+      <a href="atar-actuary.html">ATAR Actuary</a>
+      <a href="index.html">Stepwise Tutoring</a>
+      <a href="privacy.html#tutor">Privacy</a>
+      <a href="terms.html#tutor">Terms</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="overlay" id="signin" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-signin">
+    <h3 id="h-signin">Sign in or create a free account</h3>
+    <p class="muted">We'll email you a sign-in link. No password needed.</p>
+    <form id="signinForm">
+      <label class="f" for="email">Email<input id="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <button class="btn go" type="submit">Email me a link</button>
+      <span class="msg" id="signinMsg" role="status"></span>
+    </form>
+    <p class="muted" style="font-size:.82rem">By creating an account you agree to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>. Under 18? Use the account with a parent or guardian's knowledge.</p>
+    <button class="textbtn" type="button" id="signinClose">Close</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="js/render.js"></script>
+<script src="js/tutor-subjects.js"></script>
+<script src="js/tutor-ui.js"></script>
+</body>
+</html>

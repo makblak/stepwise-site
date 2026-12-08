@@ -17,6 +17,7 @@ fake_backend = "\n".join([
     script((lib / "data.js").read_text()),
     script((lib / "engine.js").read_text()),
     script((lib / "pro.js").read_text()),
+    script((lib / "goals.js").read_text()),
     script((root / "tools/preview-api.js").read_text()),
     script("window.STEPWISE_EXAMPLE = " + example.strip() + ";"),
 ])
@@ -39,7 +40,8 @@ body = re.search(r"<body>(.*)</body>", index, re.S).group(1)
 (out / "index.html").write_text(head.strip() + "\n" + body.strip() + "\n")
 
 # Other pages are served as full documents next to it.
-for name in ["atar-actuary.html", "privacy.html", "terms.html"]:
+for name in ["atar-actuary.html", "tutor.html", "privacy.html", "terms.html"]:
     (out / name).write_text(inline_local((pub / name).read_text()))
 shutil.copytree(pub / "img", out / "img")
+shutil.copytree(pub / "vendor", out / "vendor")
 print("preview built in", out.relative_to(root))

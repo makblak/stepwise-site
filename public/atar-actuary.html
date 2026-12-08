@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ATAR Actuary</title>
-<meta name="description" content="Set an ATAR goal, enter your subjects and marks, and see your chance of getting there and where your study hours count most. Built on the last five years of UAC's NSW scaling data (2021 to 2025).">
+<meta name="description" content="Set an ATAR goal, enter your subjects, marks and the courses you want, and see your chance of getting in, the marks you need, and where your study hours count most. Built on the last five years of UAC's NSW scaling data (2021 to 2025).">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +20,8 @@
       ATAR Actuary
     </a>
     <nav aria-label="Main">
-      <a href="#pricing">Pricing</a>
+      <span class="tabs" aria-label="ATAR Actuary"><a href="atar-actuary.html" aria-current="page">Plan</a><a href="tutor.html">Ask the Actuary</a></span>
+      <a class="wide" href="#pricing">Pricing</a>
       <a class="mid" href="index.html">Stepwise Tutoring</a>
       <a class="wide" href="https://www.instagram.com/stepwise.tutoring/" rel="noopener">@stepwise.tutoring</a>
     </nav>
@@ -35,7 +36,7 @@
       <label for="goal">Your goal</label>
       <input class="goal" id="goal" type="number" inputmode="decimal" min="30" max="99.95" step="0.05" value="95.00">
     </div>
-    <p>Add your subjects and your latest marks or school ranks. You'll see your chance of reaching the goal, and which subjects your next study hours are worth the most in.</p>
+    <p>Add your subjects, your latest marks or school ranks, and the courses you want. You'll see your chance of reaching the goal and getting into each course, the marks you need, and where your next study hours count most.</p>
   </section>
 
   <section class="answer wrap" aria-live="polite">
@@ -73,12 +74,73 @@
           <tbody id="rows"></tbody>
         </table>
       </div>
+      <div class="runrow"><button class="btn line small" type="button" id="add">Add subject</button></div>
+      <div class="crs-in">
+        <h3>Courses you're aiming for <span class="opt">Optional</span></h3>
+        <p class="intro">Up to five, in the order you'd put them on your UAC application. Copy each course's selection rank from the uni's course page or <a href="https://www.uac.edu.au/course-search/undergraduate/" rel="noopener">UAC's course search</a>. Bonus points are adjustment factors you expect, such as a uni's subject bonus scheme. Leave them at 0 if you're not sure.</p>
+        <div class="scroll">
+          <table class="subj crs" aria-label="Courses you're aiming for">
+            <thead><tr><th>Course</th><th>Selection rank</th><th>Bonus points</th><th>Also uses UCAT, interview or portfolio</th><th><span class="sr">Remove</span></th></tr></thead>
+            <tbody id="crsRows"></tbody>
+          </table>
+        </div>
+        <div class="runrow"><button class="btn line small" type="button" id="addCourse">Add course</button></div>
+      </div>
       <div class="runrow">
-        <button class="btn line small" type="button" id="add">Add subject</button>
         <button class="btn go" type="button" id="run">Run my plan</button>
         <span class="usage" id="usage"></span>
         <span class="msg" id="msg" role="status"></span>
       </div>
+    </div>
+  </section>
+
+  <section class="block" id="crsSec" hidden aria-labelledby="h-crs">
+    <div class="wrap">
+      <h2 id="h-crs">Your chance at each course</h2>
+      <ol class="moves crs-out" id="crsOut"></ol>
+      <div class="unlock" id="crsUnlock" hidden>
+        <span>Free shows your first course. Pro shows every course on your list and checks the order you've put them in.</span>
+        <button class="btn go small" type="button" data-upgrade="month">Get Pro</button>
+      </div>
+      <ul class="insights prefs" id="prefs" hidden></ul>
+      <p class="intro small">The chance that your ATAR plus bonus points reaches the course's selection rank, from the same 6,000 simulated outcomes as your headline result. Safe means 85% or more, likely 50 to 85%, reach 15 to 50%. Selection ranks move every year, so check the current one before you apply.</p>
+    </div>
+  </section>
+
+  <section class="block" id="needSec" aria-labelledby="h-need">
+    <div class="wrap">
+      <h2 id="h-need">The marks you need for <span class="mono" id="needGoal">95.00</span></h2>
+      <p class="intro">What each subject needs to look like for an even chance of your goal (half of outcomes reach it) and a strong chance (8 in 10), if every subject moves by about the same amount against the rest of the state.</p>
+      <div data-pro hidden>
+        <p class="combined" id="needSummary"></p>
+        <div class="scroll">
+          <table class="bd need" aria-label="Marks needed for your goal">
+            <thead><tr><th>Subject</th><th class="n">Now</th><th class="n">Even chance</th><th class="n">Strong chance</th><th><span class="sr">Practise</span></th></tr></thead>
+            <tbody id="needRows"></tbody>
+          </table>
+        </div>
+        <p class="intro small">Each cell shows a likely HSC mark, then the school rank and task mark that go with it, worked out from what you entered. Ranks and task marks are rough: they assume a typical spread of marks in your class. Marks are out of 100, or out of 50 for 1-unit courses.</p>
+      </div>
+      <div class="teaser" data-free>
+        <ol class="hours fake" aria-hidden="true">
+          <li><span class="c">Subject one</span><span class="hb"><i style="width:86%"></i></span><span class="h">88</span></li>
+          <li><span class="c">Subject two</span><span class="hb"><i style="width:72%"></i></span><span class="h">rank 4</span></li>
+          <li><span class="c">Subject three</span><span class="hb"><i style="width:64%"></i></span><span class="h">91</span></li>
+        </ol>
+        <div class="unlock"><span>Pro works backwards from your goal: the HSC mark, school rank and task mark you need in every subject.</span><button class="btn go small" type="button" data-upgrade="month">Get Pro</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="pracSec" aria-labelledby="h-prac">
+    <div class="wrap">
+      <h2 id="h-prac">Practice with the Actuary</h2>
+      <p class="intro">Ask the Actuary sets HSC-style questions on the topics your targets need, marks your answers like an HSC marker, and records every mark here. Your weakest topics go to the top, and the tutor aims your next session at them.</p>
+      <div data-pro hidden>
+        <div class="scroll"><table class="bd prac" aria-label="Practice marks"><thead><tr><th>Subject</th><th class="n">Marks, last 60 days</th><th>Weakest topics</th><th></th></tr></thead><tbody id="pracRows"></tbody></table></div>
+        <p class="intro small">Practice marks show where you're strong and weak. They don't change your forecast, which is built only from school marks and ranks.</p>
+      </div>
+      <div class="unlock" data-free><span>Pro includes Ask the Actuary: an AI tutor for your subjects that sets and marks HSC-style practice aimed at the marks you need.</span><button class="btn go small" type="button" data-upgrade="month">Get Pro</button></div>
     </div>
   </section>
 
@@ -188,15 +250,18 @@
   <section class="block" id="pricing" aria-labelledby="h-price">
     <div class="wrap">
       <h2 id="h-price">Free and Pro</h2>
-      <p class="intro">Free tells you where you stand and your one biggest lever. Pro is for the whole HSC year: it tells you how to spend your hours each week and updates as your marks come in.</p>
+      <p class="intro">Free tells you where you stand, your chance at your first-choice course, and your one biggest lever. Pro is for the whole HSC year: an AI tutor for your subjects, the marks you need, every course on your list, how to spend your hours each week, and a plan that updates as your marks come in.</p>
       <div class="compare-wrap">
         <table class="compare">
           <thead>
-            <tr><th></th><th>Free<span class="price">$0</span></th><th class="pro">Pro<span class="price">$10 <small>a month</small></span><span class="alt">or $59 for a year</span></th></tr>
+            <tr><th></th><th>Free<span class="price">$0</span></th><th class="pro">Pro<span class="price">$30 <small>a month</small></span><span class="alt">or $239 for a year</span></th></tr>
           </thead>
           <tbody>
             <tr><td>Chance of reaching your goal, and your likely ATAR range</td><td>First run with no sign-in, then 3 runs a month</td><td class="pro yes">Unlimited</td></tr>
             <tr><td>Likely HSC and scaled mark in each subject, with a plain-English summary</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
+            <tr><td><a href="tutor.html">Ask the Actuary</a>: an AI tutor that knows your goal and target marks, sets and marks HSC-style practice, reads photos of your working and gives feedback on your drafts</td><td class="no">No</td><td class="pro yes">Up to 300 messages a month</td></tr>
+            <tr><td>Chance of getting into the courses you want</td><td>Your first course</td><td class="pro yes">Up to five, with a check on their order</td></tr>
+            <tr><td>The marks you need: HSC mark, school rank and task mark in each subject</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
             <tr><td>Share card of your result</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
             <tr><td>Where your study hours count most</td><td>Top change</td><td class="pro yes">Top three, and their combined effect</td></tr>
             <tr><td>Weekly hour plan: how to split the hours you have</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
@@ -205,12 +270,32 @@
             <tr><td>One-page parent report</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
           </tbody>
           <tfoot>
-            <tr><td></td><td><button class="btn line small" type="button" data-start>Try it free</button></td><td class="pro"><div class="buy"><button class="btn go small" type="button" data-upgrade="month">$10 a month</button><button class="btn line small" type="button" data-upgrade="year">$59 a year</button></div></td></tr>
+            <tr><td></td><td><button class="btn line small" type="button" data-start>Try it free</button></td><td class="pro"><div class="buy"><button class="btn go small" type="button" data-upgrade="month">$30 a month</button><button class="btn line small" type="button" data-upgrade="year">$239 a year</button></div></td></tr>
           </tfoot>
         </table>
       </div>
-      <p class="intro" id="priceNote">Pro is A$10 a month, or A$59 for 12 months. Monthly is charged when you subscribe and then every month; yearly is charged once a year. Both renew until you cancel. Cancel online any time from Manage, and you keep Pro until the end of the period you paid for. A parent or guardian should hold the subscription. See the <a href="terms.html#actuary">terms</a>.</p>
+      <p class="intro" id="priceNote">Pro is A$30 a month, or A$239 for 12 months. Monthly is charged when you subscribe and then every month; yearly is charged once a year. Both renew until you cancel. Cancel online any time from Manage, and you keep Pro until the end of the period you paid for. A parent or guardian should hold the subscription. See the <a href="terms.html#actuary">terms</a>.</p>
       <p class="intro small" id="proClosed" hidden>Pro opens soon. The free planner works now.</p>
+      <div class="strat" id="strategist">
+        <div>
+          <span class="k">Strategist</span>
+          <h3>Pro, plus a real tutor in your corner</h3>
+          <p>For families who want a person watching the whole HSC year. Your strategist reads your numbers after every assessment, turns them into decisions, and answers the questions the AI tutor can't settle. Strategists currently cover Maths, Chemistry and Economics.</p>
+          <ul>
+            <li>A 15-minute online check-in every fortnight. Parents are welcome to join.</li>
+            <li>Your target marks, course chances and hour plan reviewed after every task you get back.</li>
+            <li>Up to 8 written questions a month in Maths, Chemistry or Economics, answered by your strategist within two school days, with a parent copied in.</li>
+            <li>Big calls made with you: dropping or adding a subject, where to put extra hours before trials, how to order your preferences.</li>
+            <li>Pro included, with Ask the Actuary.</li>
+          </ul>
+        </div>
+        <div class="strat-buy">
+          <span class="price mono">$100 <small>a month</small></span>
+          <p>Five places for Term 1 2027, with the price locked for your first 12 months.</p>
+          <a class="btn go" href="index.html?topic=strategist#enquire">Apply for a place</a>
+          <p class="muted small">Planning and written help, not weekly lessons. If a subject needs regular lessons, they're booked separately.</p>
+        </div>
+      </div>
       <p class="cta-line"><span>Prefer a tutor to plan it with you? Lessons are planned around each student's school and upcoming tasks.</span><a class="btn go small" href="index.html#enquire">Enquire now</a></p>
     </div>
   </section>
@@ -220,6 +305,7 @@
       <h2 id="h-method">Where the numbers come from</h2>
       <p>Each subject's position in the state is estimated from your rank, your cohort's size and strength, and your latest mark (read against the class average when you give one). That position is turned into an HSC mark and a scaled mark using UAC's published course percentiles. Your ATAR then comes from your best 2 units of English plus your best 8 other units.</p>
       <p>It's built on the last five years of scaling: UAC's final reports for the 2021, 2022, 2023, 2024 and 2025 HSC. Scaling shifts from year to year, so each of the 6,000 simulated outcomes uses one of those five years, with that year's course percentiles and that year's aggregate-to-ATAR conversion together. Recent years are drawn more often (2025 about a third of the time, 2021 about one time in twelve), because they say more about next year. Software Engineering and Enterprise Computing started in 2025, so they use 2025 only.</p>
+      <p>Course chances compare your simulated ATAR, plus the bonus points you enter, with the selection rank you enter for each course. The marks you need come from running the same simulation backwards: we find how far every subject would need to move, by the same amount against the state, for half (or 8 in 10) of outcomes to reach your goal, then turn that position back into an HSC mark, a school rank and a task mark.</p>
       <p>It's an estimate for planning. Nobody knows next year's scaling in advance, students never see their scaled marks, and the hour estimates and the conversion of school marks to HSC marks are general assumptions. We update the data each year when UAC publishes its scaling reports.</p>
       <p class="muted">Sources: UAC, Report on the Scaling of the NSW HSC, Tables A3 and 3.2, for <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2025-nsw-hsc.pdf" rel="noopener">2025</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2024-nsw-hsc.pdf" rel="noopener">2024</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2023-nsw-hsc.pdf" rel="noopener">2023</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2022-nsw-hsc.pdf" rel="noopener">2022</a> and <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2021-nsw-hsc.pdf" rel="noopener">2021</a>.</p>
       <p class="cta-line"><span>Questions about your results, or want lessons? Get in touch.</span><a class="btn go small" href="index.html#enquire">Enquire now</a></p>
@@ -259,7 +345,10 @@
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/charts.js"></script>
+<script src="js/tutor-subjects.js"></script>
 <script src="js/pro-ui.js"></script>
+<script src="js/goals-ui.js"></script>
+<script src="js/practice-ui.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

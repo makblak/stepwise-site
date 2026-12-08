@@ -112,3 +112,71 @@ create index if not exists guest_runs_key_time on public.guest_runs (key, create
 alter table public.guest_runs enable row level security;
 revoke all on public.guest_runs from anon, authenticated;
 grant all on public.guest_runs to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Ask the Actuary (Dec 2026): the ATAR Actuary's AI tutor (Pro). Safe to run again.
+-- Photos are never stored; a text transcription is kept with the message instead.
+-- Students (and parents signed in to the same account) can read their own chats;
+-- only the server writes.
+-- ---------------------------------------------------------------------------
+create table if not exists public.tutor_conversations (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  subject text not null check (char_length(subject) <= 40),
+  title text not null default 'New chat',
+  flagged boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists tutor_conv_user on public.tutor_conversations (user_id, updated_at desc);
+-- Subjects are checked by the server (public/js/tutor-subjects.js); an older version limited them to three.
+alter table public.tutor_conversations drop constraint if exists tutor_conversations_subject_check;
+
+create table if not exists public.tutor_messages (
+  id bigint generated always as identity primary key,
+  conversation_id bigint not null references public.tutor_conversations (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  role text not null check (role in ('user', 'assistant')),
+  content text not null,
+  had_image boolean not null default false,
+  flagged boolean not null default false,
+  input_tokens integer,
+  output_tokens integer,
+  cache_read_tokens integer,
+  created_at timestamptz not null default now()
+);
+create index if not exists tutor_msg_conv on public.tutor_messages (conversation_id, id);
+create index if not exists tutor_msg_user_time on public.tutor_messages (user_id, role, created_at);
+
+alter table public.tutor_conversations enable row level security;
+alter table public.tutor_messages enable row level security;
+drop policy if exists "read own tutor chats" on public.tutor_conversations;
+create policy "read own tutor chats" on public.tutor_conversations for select using (auth.uid() = user_id);
+drop policy if exists "read own tutor messages" on public.tutor_messages;
+create policy "read own tutor messages" on public.tutor_messages for select using (auth.uid() = user_id);
+grant select on public.tutor_conversations, public.tutor_messages to authenticated;
+grant all on public.tutor_conversations, public.tutor_messages to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- Practice marks the tutor gives (one row per marked attempt). They feed the planner's
+-- practice panel and help the tutor aim at weak topics. Server writes; students read their own.
+create table if not exists public.practice_results (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  conversation_id bigint references public.tutor_conversations (id) on delete set null,
+  subject text not null check (char_length(subject) <= 40),
+  topic text not null check (char_length(topic) <= 80),
+  marks numeric not null check (marks >= 0),
+  out_of numeric not null check (out_of > 0 and out_of <= 30 and marks <= out_of),
+  created_at timestamptz not null default now()
+);
+create index if not exists practice_user_subject on public.practice_results (user_id, subject, created_at desc);
+alter table public.practice_results enable row level security;
+drop policy if exists "read own practice" on public.practice_results;
+create policy "read own practice" on public.practice_results for select using (auth.uid() = user_id);
+grant select on public.practice_results to authenticated;
+grant all on public.practice_results to service_role;
+
+-- Monthly AI cost check (run in the SQL editor): tokens per month, all students.
+-- select date_trunc('month', created_at) m, sum(input_tokens) input, sum(cache_read_tokens) cached, sum(output_tokens) output
+--   from public.tutor_messages where role = 'assistant' group by 1 order by 1;

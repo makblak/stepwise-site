@@ -17,10 +17,11 @@ window.STEPWISE_PREVIEW = true;
     document.querySelectorAll(".preview-bar [data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
     listeners.forEach(cb => cb(user()));
   }
-  function shape(r, pro, hours) {
+  function shape(r, pro, hours, input) {
     const out = { goal: r.goal, base: r.base, top: pro ? r.top : r.top.slice(0, 1), notCounting: r.notCounting, breakdown: r.breakdown, insights: r.insights, byYear: r.byYear };
     if (pro) { out.combined = { p: r.combined.p, median: r.combined.median }; out.hourPlan = window.STEPWISE_PRO.hourPlan(r.all, hours || 10); }
     else out.locked = Math.max(0, r.top.length - 1);
+    Object.assign(out, window.STEPWISE_GOALS.goalTools(input, pro));
     return out;
   }
   const ago = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
@@ -30,6 +31,24 @@ window.STEPWISE_PREVIEW = true;
     { id: 2, course: "Mathematics Advanced", task_date: ago(35), title: "Trial-style test", mark: 85, class_avg: 71, rank: 6, cohort: 60 },
     { id: 3, course: "Chemistry", task_date: ago(9), title: "Module 5 test", mark: 84, class_avg: 66, rank: 3, cohort: 40 },
   ];
+  let nextChat = 3, tutorUsed = 14;
+  const practice = [
+    { subject: "mathematics-extension-1", topic: "Integration by substitution", marks: 4, out_of: 9 },
+    { subject: "mathematics-extension-1", topic: "Inverse trigonometric functions", marks: 5, out_of: 6 },
+    { subject: "mathematics-extension-1", topic: "Vectors and projectile motion", marks: 6, out_of: 10 },
+    { subject: "chemistry", topic: "Equilibrium calculations (Kc)", marks: 3, out_of: 7 },
+    { subject: "chemistry", topic: "Acid and base calculations", marks: 8, out_of: 9 },
+  ].map(r => ({ ...r, created_at: day(2) }));
+  const chats = [
+    { id: 2, subject: "chemistry", title: "Le Chatelier and adding more reactant", updated_at: day(1) },
+    { id: 1, subject: "mathematics-extension-1", title: "Integration by substitution question 7", updated_at: day(3) },
+  ];
+  const chatMsgs = {
+    2: [{ role: "user", content: "Why does adding more N2 shift the Haber process equilibrium to the right?" },
+        { role: "assistant", content: "Good question. Before I explain: what does Le Chatelier's principle say a system at equilibrium does when you change one of the conditions?" }],
+    1: [{ role: "user", content: "Can you check my answer? I got $\\frac{1}{3}(x^2+1)^{3/2} + C$ for $\\int x\\sqrt{x^2+1}\\,dx$" },
+        { role: "assistant", content: "That's right. With $u = x^2 + 1$, $du = 2x\\,dx$, so the integral is $\\frac{1}{2}\\int u^{1/2}\\,du = \\frac{1}{3}u^{3/2} + C$. Differentiating your answer gives back $x\\sqrt{x^2+1}$, so it checks out." }],
+  };
   window.StepwiseAPI = {
     configured: true,
     onUser(cb) { listeners.push(cb); cb(user()); },
@@ -44,7 +63,7 @@ window.STEPWISE_PREVIEW = true;
       const r = A.plan(input), pro = mode === "pro";
       if (!pro) runs++;
       else history.push({ created_at: new Date().toISOString(), goal: input.goal, p: r.base.p, median: r.base.median, lo: r.base.lo, hi: r.base.hi, inputs: input });
-      const out = shape(r, pro, input.hours);
+      const out = shape(r, pro, input.hours, input);
       out.usage = pro ? { plan: "pro" } : { plan: "free", used: runs, limit: 3 };
       return { status: 200, data: out };
     },
@@ -63,6 +82,36 @@ window.STEPWISE_PREVIEW = true;
       }
       if (action === "delete") { const i = tasks.findIndex(t => t.id === extra.id); if (i >= 0) tasks.splice(i, 1); }
       return { status: 200, data: { rows: tasks.slice() } };
+    },
+    // Tutor: canned replies, so the page can be tried without an API key.
+    async tutorChats() { return mode === "pro" ? chats.slice() : []; },
+    async tutorMessages(id) { return (chatMsgs[id] || []).slice(); },
+    async tutorUsed() { return mode === "pro" ? tutorUsed : 0; },
+    async practice() {
+      if (mode !== "pro") return [];
+      return practice.slice();
+    },
+    async tutor(body, onEvent) {
+      if (mode !== "pro") return { status: 402, data: { message: "Stepwise Tutor is part of Pro." } };
+      let c = chats.find(x => x.id === body.conversationId);
+      if (!c) { c = { id: nextChat++, subject: body.subject, title: (body.text || "Photo question").slice(0, 60), updated_at: new Date().toISOString() }; chats.unshift(c); chatMsgs[c.id] = []; }
+      tutorUsed++;
+      onEvent({ t: "meta", conversationId: c.id, left: 300 - tutorUsed, title: c.title });
+      const full = /full|solution/i.test(body.text || "");
+      const isPractice = /practice question/i.test(body.text || "");
+      const isCheck = /check|my answer|I got/i.test(body.text || "");
+      const reply = "*Preview reply: on the live site the Actuary answers your actual question.*\n\n" + (isPractice
+        ? "Your Extension 1 target needs about 8 more marks, and integration by substitution is your weakest topic, so let's start there.\n\n**Question (3 marks).** Use the substitution $u = x^2 + 1$ to find $\\int_0^1 x\\sqrt{x^2+1}\\,dx$.\n\nHave a go and send me your working."
+        : isCheck
+        ? "**2 out of 3.**\n\n- Correct substitution and $du = 2x\\,dx$ (1 mark).\n- Correct antiderivative $\\frac{1}{3}u^{3/2}$ (1 mark).\n- You didn't change the limits to $u = 1$ and $u = 2$, so the final value is wrong. It should be $\\frac{1}{3}(2\\sqrt{2} - 1)$.\n\nNext: try one where you change the limits yourself."
+        : full
+        ? "Here's the full working for $y = x^2e^{3x}$.\n\n1. Product rule with $u = x^2$, $v = e^{3x}$: $u' = 2x$, $v' = 3e^{3x}$.\n2. $$\\frac{dy}{dx} = u'v + uv' = 2x\\,e^{3x} + 3x^2e^{3x}$$\n3. Take out the common factor $x\\,e^{3x}$:\n$$\\frac{dy}{dx} = x\\,e^{3x}(2 + 3x)$$\n\nCheck: at $x = 1$, both forms give $5e^3$."
+        : "Let's take it one step at a time. What have you tried so far? If it's $y = x^2e^{3x}$, it's a product of two functions, so start with the product rule: $\\frac{d}{dx}(uv) = u'v + uv'$. What are $u$ and $v$?");
+      for (let i = 0; i < reply.length; i += 12) { await new Promise(r => setTimeout(r, 18)); onEvent({ t: "d", v: reply.slice(i, i + 12) }); }
+      chatMsgs[c.id].push({ role: "user", content: body.text || "(photo only)", had_image: !!body.image }, { role: "assistant", content: reply });
+      onEvent(isCheck ? { t: "end", results: [{ topic: "Integration by substitution", marks: 2, outOf: 3 }] } : { t: "end" });
+      if (isCheck) practice.unshift({ subject: c.subject, topic: "Integration by substitution", marks: 2, out_of: 3, created_at: new Date().toISOString() });
+      return { status: 200, data: {} };
     },
     async checkout() { return { status: 500, data: { message: "Preview only. On the live site this opens Stripe Checkout. Use the Pro button at the bottom left to see Pro." } }; },
     async portal() { return { status: 500, data: { message: "Preview only. On the live site this opens Stripe's subscription settings." } }; },
