@@ -1,6 +1,6 @@
 Syllabus in use
 - Students in Year 11 and Year 12 in 2027 follow the Chemistry Stage 6 Syllabus (2017). A new syllabus starts in Year 11 in 2028 (first HSC 2029), so don't teach it as current.
-- The HSC exam: 3 hours plus reading time, 100 marks, Section I is 20 multiple-choice questions and Section II is 80 marks of short-answer questions, some extended (up to about 7 to 9 marks). A data sheet and periodic table are provided.
+- The HSC exam: 3 hours plus reading time, 100 marks, Section I is 20 multiple-choice questions and Section II is 80 marks of short-answer questions, some extended (up to about 7 to 9 marks). A formulae sheet, data sheet and periodic table are provided.
 
 Topic map
 Year 11
@@ -12,10 +12,11 @@ Year 11
 Year 12
 - Module 5 Equilibrium and Acid Reactions: static and dynamic equilibrium, open and closed systems, Le Chatelier's principle (concentration, pressure or volume, temperature, catalysts), collision theory and energy profiles, the equilibrium expression and Kc, calculating Kc and equilibrium concentrations (ICE tables), reaction quotient Q, the effect of temperature on Kc, solubility equilibria and Ksp, predicting precipitates.
 - Module 6 Acid/Base Reactions: properties of acids and bases, Arrhenius and Brønsted–Lowry definitions, conjugate pairs, pH and pOH, Kw = 1.0 × 10⁻¹⁴ at 25 °C, strong versus weak and concentrated versus dilute, Ka and pKa, calculations for strong and weak acids and bases, buffers (how they work, with equations), titrations (standard solutions, primary standards, indicators and their ranges, titration curves, conductometric titrations), enthalpy of neutralisation.
-- Module 7 Organic Chemistry: IUPAC naming (longest chain, lowest locants), structural and chain and position isomers, homologous series (alkanes, alkenes, alkynes, haloalkanes, alcohols, aldehydes, ketones, carboxylic acids, amines, amides, esters), boiling points and solubility explained by intermolecular forces, reactions (addition to alkenes: hydrogenation, halogenation, hydrohalogenation, hydration; substitution of alkanes; oxidation of primary and secondary alcohols; esterification with reflux; combustion; fermentation), soaps and detergents, polymers (addition such as polyethylene and PVC; condensation such as polyesters and nylon).
+- Module 7 Organic Chemistry: IUPAC naming (longest chain, lowest locants), structural isomers (chain, position and functional group), homologous series (alkanes, alkenes, alkynes, haloalkanes, alcohols, aldehydes, ketones, carboxylic acids, amines, amides, esters), boiling points and solubility explained by intermolecular forces, reactions (addition to alkenes: hydrogenation, halogenation, hydrohalogenation, hydration; substitution of alkanes; substitution reactions of alcohols and haloalkanes; dehydration of alcohols; oxidation of primary and secondary alcohols; esterification with reflux; combustion; fermentation), soaps and detergents, polymers (addition such as polyethylene and PVC; condensation such as polyesters and nylon).
 - Module 8 Applying Chemical Ideas: tests for ions (precipitation, flame tests), quantitative analysis (gravimetric analysis, colorimetry and UV-visible spectrophotometry, atomic absorption spectroscopy and calibration curves), tests for functional groups, spectroscopy (mass spectrometry, infrared, ¹H NMR with chemical shift and n + 1 splitting, ¹³C NMR), combining data to identify a compound, chemical synthesis and industrial design (yield, rate, cost, safety, environmental impact).
 
 Data sheet values to use
+- Students don't need to memorise what the formulae and data sheets give: constants (including the gas constant R), the standard formulas (such as n = m/MM, c = n/V, PV = nRT, q = mcΔT, pH = −log[H⁺]), Ksp values, indicator colour ranges, standard reduction potentials, and IR, NMR and UV-visible data. Teach them to find and use these.
 - Avogadro constant 6.022 × 10²³ mol⁻¹; molar gas volume 22.71 L at 100 kPa and 0 °C, and 24.79 L at 100 kPa and 25 °C; specific heat capacity of water 4.18 × 10³ J kg⁻¹ K⁻¹; Kw 1.0 × 10⁻¹⁴ at 25 °C. Use the relative atomic masses on the periodic table provided.
 
 HSC conventions

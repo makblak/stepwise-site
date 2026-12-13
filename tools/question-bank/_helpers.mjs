@@ -1,7 +1,9 @@
 // Helpers for question-bank checks. A check gets the reply text and returns true or false.
 export const FULL = " Show the full worked solution, step by step.";
-// Before matching: drop maths delimiters ($ but not \$) and join thousands separators (19\,668.05, 19 668.05, 19,668.05).
-export const norm = r => String(r).replace(/(?<!\\)\$/g, "").replace(/(\d)(?:\\,|\\ |\{,\}|\\;|\u2009|\u202f|,| )(?=\d{3}(?!\d))/g, "$1");
+// Before matching: drop maths delimiters ($ but not \$), join thousands separators (19\,668.05, 19 668.05, 19,668.05),
+// map \dfrac and \tfrac to \frac and the Unicode minus (U+2212) to "-", then turn LaTeX spacing (\, \; \! and "\ ") into a plain space.
+export const norm = r => String(r).replace(/(?<!\\)\$/g, "").replace(/(\d)(?:\\,|\\ |\{,\}|\\;|\u2009|\u202f|,| )(?=\d{3}(?!\d))/g, "$1")
+  .replace(/\\[dt]frac(?![a-z])/g, "\\frac").replace(/\u2212/g, "-").replace(/(?<!\\)\\[,;! ]/g, " ");
 export const has = re => r => re.test(norm(r));
 export const all = (...fs) => r => fs.every(f => f(r));
 export const any = (...fs) => r => fs.some(f => f(r));

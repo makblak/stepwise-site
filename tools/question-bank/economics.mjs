@@ -1,12 +1,12 @@
 // Economics (2009 syllabus for the 2027 HSC).
 import { FULL, has, all, any, not, frac } from "./_helpers.mjs";
 export default [
-  { id: "e-real-gdp", text: "Nominal GDP grew by 5.2% and inflation was 3.4%. What was real GDP growth, approximately?" + FULL, answer: "about 1.8% (1.7% exactly)", check: has(/1\.[78]\s*(\\?%|per ?cent)/) },
-  { id: "e-ped", text: "The price of a good rises from \\$10 to \\$12 and quantity demanded falls from 100 to 90 units. Calculate the price elasticity of demand using the percentage change from the original values, and say whether demand is elastic or inelastic." + FULL, answer: "−0.5, inelastic", check: all(has(/0\.5\b/), has(/inelastic/i)) },
+  { id: "e-real-gdp", text: "Nominal GDP grew by 5.2% and inflation was 3.4%. What was real GDP growth, approximately?" + FULL, answer: "about 1.8% (1.7% exactly)", check: has(/(?<![\d.])1\.(?:7\d?|8|80)\s*(\\?%|per ?cent)/) },
+  { id: "e-ped", text: "The price of a good rises from \\$10 to \\$12 and quantity demanded falls from 100 to 90 units. Calculate the price elasticity of demand using the percentage change from the original values, and say whether demand is elastic or inelastic." + FULL, answer: "−0.5, inelastic", check: all(has(/(?<![\d.])0\.50?(?![\d])/), has(/inelastic/i)) },
   { id: "e-tot", text: "The export price index is 110 and the import price index is 125. Calculate the terms of trade index and explain what it means." + FULL, answer: "88 (unfavourable)", check: has(/\b88\b/) },
   { id: "e-cash-rate", text: "Explain how an increase in the cash rate by the RBA affects aggregate demand in Australia." + FULL, answer: "mentions consumption and investment channels", check: all(has(/consum/i), has(/invest/i)) },
   { id: "e-multiplier", text: "In a simple closed economy with no government, the marginal propensity to consume is 0.8. Calculate the multiplier and the final change in national income from a \\$2 billion increase in investment." + FULL, answer: "multiplier 5; $10 billion", check: all(has(/\b5\b/), has(/10\s*(\\,|\s)*(\\text\{)?\s*(billion|bn)/i)) },
-  { id: "e-unemployment", text: "An economy has a labour force of 14 000 000 people, of whom 560 000 are unemployed. Calculate the unemployment rate." + FULL, answer: "4.0%", check: has(/4(\.0)?\s*(\\?%|per ?cent)/) },
+  { id: "e-unemployment", text: "An economy has a labour force of 14 000 000 people, of whom 560 000 are unemployed. Calculate the unemployment rate." + FULL, answer: "4.0%", check: has(/(?<![\d.])4(\.0)?\s*(\\?%|per ?cent)/) },
   { id: "e-participation", text: "The civilian population aged 15 and over is 21 million and the labour force is 14.07 million. Calculate the participation rate." + FULL, answer: "67%", check: has(/67(\.0)?\s*(\\?%|per ?cent)/) },
   { id: "e-cpi", text: "The CPI rose from 132.6 to 137.2 over a year. Calculate the inflation rate to one decimal place." + FULL, answer: "3.5%", check: has(/3\.5\s*(\\?%|per ?cent)/) },
   { id: "e-exchange", text: "The exchange rate is A\\$1 = US\\$0.65. How many Australian dollars does a US\\$1300 item cost?" + FULL, answer: "A$2000", check: has(/2[\s,]?000/) },

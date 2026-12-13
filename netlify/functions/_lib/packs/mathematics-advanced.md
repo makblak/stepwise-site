@@ -1,13 +1,14 @@
 Syllabus in use
 - Students in Year 11 in 2026 and later, and Year 12 from Term 4 2026 (first HSC exam 2027), follow the Mathematics Advanced 11–12 Syllabus (2024). Older resources (2017 syllabus, HSC papers up to 2026) are still useful practice, but some topics have moved or gone.
-- Changes from 2017 that matter when using older papers: bivariate data analysis (correlation and regression) is no longer in Advanced; financial mathematics is done through sequences and series (no annuity tables or recurrence relations); sequences and series is its own area, including sigma notation; graph transformations are in Year 11; piecewise functions, the discriminant, sums and differences of functions and basic exponential growth and decay are in Advanced; discrete probability distributions sit in Year 12 with continuous random variables, including their expected value and variance; acceleration is a Year 12 calculus idea.
+- Changes from 2017 that matter when using older papers: bivariate data analysis (correlation and regression) is no longer in Advanced; financial mathematics is done through sequences and series (no annuity tables or recurrence relations); sequences and series is its own area, including sigma notation; graph transformations are in Year 11; piecewise functions, the discriminant and basic exponential growth and decay are in Advanced; discrete probability distributions sit in Year 12 with continuous random variables, including their expected value and variance; acceleration is a Year 12 calculus idea.
+- The HSC exam format: 3 hours plus 10 minutes reading time, 100 marks; Section I is 10 marks of multiple choice and Section II is 90 marks of written-response questions.
 - If a student says their school teaches a topic in a different year, go with the school's program.
 
 Topic map
 Functions
 - Notation, domain and range (interval and set notation), one-to-one and many-to-one, odd and even functions, piecewise functions, absolute value.
 - Linear, quadratic (vertex, axis, discriminant to classify roots), cubic, reciprocal, circles, exponential and logarithmic graphs.
-- Sums and differences of functions; composite functions; solving equations graphically.
+- Composite functions; solving equations graphically.
 - Transformations of y = k f(a(x + b)) + c: dilations, reflections and translations, order of transformations, applying them to any function, including trigonometric graphs in Year 12 to model periodic situations (amplitude, period, phase and vertical shifts).
 - Direct and inverse variation.
 
@@ -25,6 +26,7 @@ Calculus
 
 Exponential and logarithmic functions
 - Index laws, e, log laws, change of base, solving exponential and logarithmic equations, the inverse relationship between e^x and ln x, exponential growth and decay models.
+- Year 12: logarithmic scales in context, such as decibels, earthquake magnitude (the Richter scale), star magnitudes and pH.
 
 Sequences and series
 - Arithmetic and geometric sequences and series, nth term and sum formulas, sigma notation, limiting sum of a geometric series when |r| < 1.
