@@ -1,8 +1,8 @@
-# Ask the Actuarying site and the ATAR Actuary
+# Stepwise Tutoring site and the ATAR Actuary
 
 | Path | What it is |
 | --- | --- |
-| `public/` | The website. `index.html` is Ask the Actuarying, `atar-actuary.html` the planner, plus privacy and terms |
+| `public/` | The website. `index.html` is Stepwise Tutoring, `atar-actuary.html` the planner, plus privacy and terms |
 | `public/js/` | `app.js` runs the planner page, `pro-ui.js` the Pro tools, share card and parent report, `api.js` talks to the server |
 | `netlify/functions/` | Server code: `plan` (runs the engine, applies the free limit), `whatif`, `assessments`, `checkout`, `portal`, `stripe-webhook` |
 | `netlify/functions/_lib/` | The engine, the UAC data and the Pro calculations. Kept on the server so nobody can copy them or skip the limits |
@@ -62,7 +62,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 | `STRIPE_PRICE_ID` | monthly `price_...` |
 | `STRIPE_PRICE_ID_YEARLY` | yearly `price_...` |
 | `STRIPE_WEBHOOK_SECRET` | from step 4 |
-| `SITE_URL` | e.g. `https://stepwisetutoring.com.au` |
+| `SITE_URL` | e.g. `https://stepwisetutoring.au` |
 | `PRO_OPEN` | leave unset until you open Pro, then `true` |
 | `ANTHROPIC_API_KEY` | from console.anthropic.com (API keys). Set a monthly spend limit there too |
 | `RESEND_API_KEY`, `ALERT_EMAIL` | optional: email you when a tutor chat is flagged for safety |
