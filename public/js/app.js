@@ -1,6 +1,6 @@
 // ATAR Actuary page: inputs, results, account and upgrade flow.
 (async function () {
-  const api = window.StepwiseAPI, charts = window.StepwiseCharts, P = window.StepwisePro;
+  const api = window.StepwiseAPI, charts = window.StepwiseCharts, P = window.StepwisePro, G = window.StepwiseGoals;
   const $ = id => document.getElementById(id);
   const state = { user: null, pro: false, result: null, example: true, input: null, history: [] };
   // Pro can be sold only once it's switched on in js/config.js (and PRO_OPEN on the server).
@@ -60,7 +60,7 @@
       subjects.push({ course: g("c").value, raw: num(g("r")), avg: num(g("a")), rank: num(g("k")), cohort: num(g("n")), strength: g("s").value });
     });
     const hours = Math.min(60, Math.max(1, Math.round(Number($("hours").value) || 10)));
-    return { goal: goalValue(), yearLevel: Number($("year").value), hours, subjects };
+    return { goal: goalValue(), yearLevel: Number($("year").value), hours, subjects, targets: G.readCourses() };
   }
   const goalValue = () => Math.min(99.95, Math.max(30, Number($("goal").value) || 90));
   function stale() {
@@ -82,7 +82,7 @@
     $("pct").textContent = pct(p);
     $("range").innerHTML = `Likely range <b>${f2(r.base.lo)}</b> to <b>${f2(r.base.hi)}</b>, 8 times in 10. Middle estimate <b>${f2(r.base.median)}</b>.`;
     charts.dist($("dist"), r.base.hist, goal);
-    if (Math.abs(goal - r.goal) > 1e-9) { $("msg").textContent = "Goal changed. Run your plan to update the changes below."; $("msg").className = "msg"; }
+    if (Math.abs(goal - r.goal) > 1e-9) { $("msg").textContent = "Goal changed. Run your plan to update the marks you need and the changes below."; $("msg").className = "msg"; }
   }
 
   function render(r, isExample) {
@@ -109,6 +109,7 @@
     if (!r.base.eligible) flags.push("An ATAR needs at least 10 units, including 2 units of English. Add your remaining subjects.");
     if (!r.breakdown) (r.notCounting || []).forEach(n => flags.push(`${n.course} counts towards your ATAR in about ${pct(n.counts)} of outcomes, so extra hours there may not change it.`));
     renderWhy(r);
+    G.render(r);
     $("flags").hidden = !flags.length; $("flags").textContent = flags.join(" ");
     if (r.hourPlan) P.renderHours(r.hourPlan);
     $("shareRow").hidden = isExample;
@@ -202,7 +203,7 @@
       const rows = await drawHistory();
       const last = rows && rows[rows.length - 1];
       if (last && last.inputs && state.example) {
-        setRows(last.inputs.subjects); $("goal").value = f2(last.inputs.goal); $("year").value = String(last.inputs.yearLevel);
+        setRows(last.inputs.subjects); G.setCourses(last.inputs.targets); $("goal").value = f2(last.inputs.goal); $("year").value = String(last.inputs.yearLevel);
         $("msg").textContent = "Your saved subjects are loaded. Run your plan to see this week's result."; $("msg").className = "msg";
       }
     } else $("historySec").hidden = true;
@@ -325,13 +326,17 @@
     } catch (e) { $("msg").textContent = "The share card couldn't be made in this browser."; $("msg").className = "msg err"; }
     finally { $("shareBtn").disabled = false; }
   });
-  $("reportBtn").addEventListener("click", () => {
+  $("reportBtn").addEventListener("click", async () => {
     if (!state.result || !state.pro) return;
-    P.printReport({ result: state.result, input: state.input || readInput(), email: state.user && state.user.email, history: state.history });
+    let chats = [];
+    try { chats = api.tutorChats ? await api.tutorChats() : []; } catch (e) { /* report still prints */ }
+    P.printReport({ result: state.result, input: state.input || readInput(), email: state.user && state.user.email, history: state.history, chats });
   });
 
   /* ---------- start with the example ---------- */
+  G.setup({ onChange: stale });
   setRows(ex.input.subjects);
+  G.setCourses(ex.input.targets);
   $("goal").value = f2(ex.goal);
   render(ex, true);
   renderAccount(null);
