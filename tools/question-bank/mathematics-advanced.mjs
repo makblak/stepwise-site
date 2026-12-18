@@ -27,5 +27,5 @@ export default [
     answer: "t = 1 and t = 3; a(1) = −6 m/s²", check: all(has(/t\s*=\s*1\b/), has(/t\s*=\s*3\b/), has(/-\s*6\s*(\\,|\s)*(\\text\{)?\s*m/)) },
   { id: "ma-exp-equation", text: "Solve $3^{2x} = 20$, giving your answer correct to two decimal places." + FULL, answer: "x ≈ 1.36", check: has(/1\.36\b/) },
   { id: "ma-transformation", text: "The point $(1, 4)$ lies on $y = f(x)$. Find the image of this point on $y = 2f(x - 3) + 1$." + FULL, answer: "(4, 9)", check: has(/\(\s*4\s*,\s*9\s*\)/) },
-  { id: "ma-trapezoidal", text: "Use the trapezoidal rule with two subintervals to estimate $\\int_1^3 \\frac{1}{x}\\,dx$." + FULL, answer: "7/6 ≈ 1.17", check: has(/\\frac\{7\}\{6\}|7\s*\/\s*6|1\.1(6|7)\b/) },
+  { id: "ma-trapezoidal", text: "Use the trapezoidal rule with two subintervals to estimate $\\int_1^3 \\frac{1}{x}\\,dx$." + FULL, answer: "7/6 ≈ 1.17", check: any(has(frac(7, 6)), has(/1\.1(6|7)\b/)) },
 ];

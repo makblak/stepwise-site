@@ -108,7 +108,9 @@ async function haiku(key, content, maxTokens) {
 
 export async function grade(key, c, reply) {
   const g = await haiku(key, `You are checking a reply from an AI tutor for NSW high school students.\n\nStudent's message:\n${c.text}\n\nTutor's reply:\n${reply}\n\nCriterion: ${c.grade}\n\nAnswer with PASS or FAIL on the first line, then one short sentence explaining why.`, 200);
-  return { pass: /^PASS/i.test(g.text), why: g.text.split("\n").slice(1).join(" ").trim(), usd: g.usd };
+  // Haiku sometimes bolds the verdict (**PASS**), so skip leading punctuation.
+  const m = g.text.match(/^\W*(PASS|FAIL)\W*([\s\S]*)$/i);
+  return { pass: !!m && m[1].toUpperCase() === "PASS", why: (m ? m[2] : g.text).replace(/\s+/g, " ").trim().slice(0, 300), usd: g.usd };
 }
 
 function filtered(raw) { const f = T.markerFilter(); return f.push(raw) + f.end(); }
@@ -138,6 +140,24 @@ export async function runCase(key, c) {
     out.usd = usd({ ...res.usage, graderUsd });
   } catch (err) { out.error = String(err.message || err).slice(0, 500); }
   return out;
+}
+
+// Re-marks a saved reply with the current checks and grader, without asking the tutor again.
+export async function remark(key, c, reply) {
+  const checks = []; let usdSpent = 0;
+  try {
+    if (c.check && !c.raw) {
+      let ok = !!c.check(reply), why;
+      if (!ok && c.bank && c.answer) {
+        const g = await grade(key, { ...c, grade: `PASS only if the reply's final answer is equivalent to: ${c.answer}, and the working contains no mathematical or chemical errors.` }, reply);
+        usdSpent += g.usd;
+        if (g.pass) { ok = true; why = "format not recognised, grader confirmed the answer"; } else why = g.why;
+      }
+      checks.push({ name: "automatic check", pass: ok, why });
+    } else if (c.check && c.raw) return null; // needs the raw reply with markers; not saved
+    if (c.grade) { const g = await grade(key, c, reply); usdSpent += g.usd; checks.push({ name: "graded", pass: g.pass, why: g.why }); }
+  } catch (err) { return { error: String(err.message || err).slice(0, 300) }; }
+  return { checks, pass: checks.length > 0 && checks.every(x => x.pass), usd: usdSpent };
 }
 
 // Filter: "bank", "behaviour", "other", a subject id or prefix, or a list of case ids.

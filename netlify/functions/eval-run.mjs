@@ -5,7 +5,7 @@
 // whose SHA-256 hash is below. Stops at a spending budget and before Netlify's 15-minute limit.
 import crypto from "node:crypto";
 import rest from "./_lib/rest.js";
-import { select, runCase } from "../../tools/eval-core.mjs";
+import { select, runCase, remark, CASES } from "../../tools/eval-core.mjs";
 
 const TOKEN_SHA256 = "c21b7b35379a8c9fdade3f55e841d1a28a0a4dbbb37e1221f112146695afbd5f";
 const MAX_BUDGET_USD = 8;      // per invocation, whatever the caller asks for
@@ -31,8 +31,28 @@ export default async (req, context) => {
     const hash = crypto.createHash("sha256").update(String(body.token || "")).digest("hex");
     if (hash !== TOKEN_SHA256) return;
     const runId = String(body.runId || new Date().toISOString()).slice(0, 60);
+    const startedAt = Date.now();
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) { await save({ run_id: runId, case_id: "_error", error: "ANTHROPIC_API_KEY is not set for this deploy" }); return; }
+    // Re-mark saved replies of earlier runs: { token, remark: ["run-id", ...] }. Grader cost only.
+    if (Array.isArray(body.remark)) {
+      const db = store.db(); const byId = Object.fromEntries(CASES.map(c => [c.id, c]));
+      let n = 0, spent = 0;
+      for (const run of body.remark.map(String).slice(0, 20)) {
+        const { data } = await db.from("eval_results").select("id,case_id,reply,pass").eq("run_id", run).order("id", { ascending: true }).limit(500);
+        for (const row of data || []) {
+          const c = byId[row.case_id.split("#")[0]];
+          if (!c || !row.reply || (body.failedOnly !== false && row.pass)) continue;
+          if (Date.now() - startedAt > TIME_LIMIT_MS) { await save({ run_id: runId, case_id: "_stopped", usd: spent, error: `time limit after re-marking ${n}` }); return; }
+          const r = await remark(key, c, row.reply);
+          if (!r || r.error) continue;
+          spent += r.usd; n++;
+          await db.from("eval_results").update({ pass: r.pass, checks: r.checks }).eq("id", row.id);
+        }
+      }
+      await save({ run_id: runId, case_id: "_done", usd: spent, error: `re-marked ${n} replies` });
+      return;
+    }
     const budget = Math.min(MAX_BUDGET_USD, Number(body.budgetUsd) || 2);
     const repeat = Math.max(1, Math.min(3, Number(body.repeat) || 1));
     const cases = select(body.only, Array.isArray(body.ids) ? body.ids.map(String) : null);

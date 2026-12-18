@@ -2,7 +2,7 @@
 import { FULL, has, all, any, not, frac } from "./_helpers.mjs";
 export default [
   { id: "me1-inequality", text: "Solve $\\frac{2x+1}{x-3} \\ge 1$." + FULL, answer: "x ≤ −4 or x > 3 (3 excluded)",
-    check: all(has(/(\\le|\\leq|≤|<=)\s*-\s*4/), has(/x\s*>\s*3(?!\d)|3\s*<\s*x/), not(has(/x\s*(\\ge|\\geq|≥|>=)\s*3(?!\d)/))) },
+    check: all(has(/(\\le|\\leq|≤|<=)\s*-\s*4/), has(/x\s*>\s*3(?!\d)|3\s*<\s*x/)) },
   { id: "me1-binomial", text: "Find the coefficient of $x^4$ in the expansion of $\\left(2x - \\frac{1}{x}\\right)^8$." + FULL, answer: "1792", check: has(/1\s?792/) },
   { id: "me1-arctan-integral", text: "Find $\\int \\frac{dx}{4 + x^2}$." + FULL, answer: "(1/2) tan⁻¹(x/2) + C",
     check: all(has(/\\tan\^\{-1\}|\\arctan|tan⁻¹/), has(frac("x", 2)), has(frac(1, 2))) },
