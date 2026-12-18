@@ -47,6 +47,12 @@ const last = () => seen[seen.length - 1];
   ok(last().init.method === "PATCH" && !("flagged" in JSON.parse(last().init.body)) && last().url.endsWith("?id=eq.9"), "update drops undefined and filters by id");
   ok(!r.error, "update with 204 is fine");
 
+  reply = () => new Response(null, { status: 204 });
+  r = await db.from("guest_runs").delete().lt("created_at", "2026-12-01T00:00:00.000Z");
+  ok(last().init.method === "DELETE" && last().url.endsWith("guest_runs?created_at=lt.2026-12-01T00:00:00.000Z") && !r.error, "delete with lt filter");
+  r = await db.from("assessments").delete().eq("user_id", "u1").eq("id", 7);
+  ok(last().init.method === "DELETE" && last().url.includes("user_id=eq.u1&id=eq.7"), "delete with eq filters");
+
   reply = () => new Response(JSON.stringify({ code: "42P01", message: "relation does not exist" }), { status: 404 });
   r = await db.from("nope").select("*");
   ok(r.error && r.error.message === "relation does not exist" && r.error.status === 404, "errors come back, not thrown");
