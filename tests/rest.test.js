@@ -5,14 +5,14 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("FAIL " + m)); console.log((c ? "PASS  " : "FAIL  ") + m); };
 const seen = [];
 let reply = () => new Response("[]", { status: 200 });
-const db = createClient("https://x.supabase.co/", "SERVICE", { fetch: async (url, init) => { seen.push({ url: decodeURIComponent(url), init }); return reply(url, init); } });
+const db = createClient("https://x.supabase.co/", "SER.VI.CE", { fetch: async (url, init) => { seen.push({ url: decodeURIComponent(url), init }); return reply(url, init); } });
 const last = () => seen[seen.length - 1];
 
 (async () => {
   reply = () => new Response(JSON.stringify([{ plan: "pro", current_period_end: null }]), { status: 200 });
   let r = await db.from("profiles").select("plan, current_period_end").eq("id", "u1").maybeSingle();
   ok(last().url === "https://x.supabase.co/rest/v1/profiles?select=plan,current_period_end&id=eq.u1", "select + eq URL");
-  ok(last().init.headers.apikey === "SERVICE" && last().init.headers.Authorization === "Bearer SERVICE", "service key headers");
+  ok(last().init.headers.apikey === "SER.VI.CE" && last().init.headers.Authorization === "Bearer SER.VI.CE", "service key headers");
   ok(r.data && r.data.plan === "pro" && !r.error, "maybeSingle returns the row");
 
   reply = () => new Response("[]", { status: 200 });
@@ -58,6 +58,13 @@ const last = () => seen[seen.length - 1];
   reply = () => new Response("bad jwt", { status: 401 });
   r = await db.auth.getUser("x");
   ok(r.error && r.data.user === null, "bad token gives an error");
+
+  const newKey = createClient("https://x.supabase.co", "sb_secret_abc123", { fetch: async (url, init) => { seen.push({ url, init }); return new Response("[]", { status: 200 }); } });
+  await newKey.from("t").select("*");
+  ok(last().init.headers.apikey === "sb_secret_abc123" && !("Authorization" in last().init.headers), "new secret keys go only in the apikey header");
+  const jwtKey = createClient("https://x.supabase.co", "aaa.bbb.ccc", { fetch: async (url, init) => { seen.push({ url, init }); return new Response("[]", { status: 200 }); } });
+  await jwtKey.from("t").select("*");
+  ok(last().init.headers.Authorization === "Bearer aaa.bbb.ccc", "legacy JWT keys also go in Authorization");
 
   const thrower = createClient("https://x.supabase.co", "K", { fetch: async () => { throw new Error("network down"); } });
   r = await thrower.from("t").select("*");

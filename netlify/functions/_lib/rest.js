@@ -72,7 +72,9 @@ class Query {
 function createClient(url, key, opts) {
   const c = {
     url: String(url || "").replace(/\/$/, ""),
-    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    // Legacy service_role keys are JWTs and also go in Authorization. Supabase's newer secret keys
+    // (sb_secret_...) are not JWTs and belong only in the apikey header.
+    headers: /^[\w-]+\.[\w-]+\.[\w-]+$/.test(String(key)) ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key },
     fetch: (opts && opts.fetch) || ((...a) => fetch(...a)),
   };
   return {
