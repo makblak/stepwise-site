@@ -91,6 +91,7 @@ async function stream(key, body) {
         const u = ev.message.usage || {};
         usage.input = u.input_tokens || 0; usage.cacheRead = u.cache_read_input_tokens || 0; usage.cacheWrite = u.cache_creation_input_tokens || 0;
       }
+      if (ev.type === "content_block_start" && ev.content_block && ev.content_block.type === "text" && raw && !/\n\s*$/.test(raw)) raw += "\n\n";
       if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") { if (first === null) first = Date.now() - t0; raw += ev.delta.text; }
       if (ev.type === "message_delta" && ev.usage) usage.output = ev.usage.output_tokens;
       if (ev.type === "error") throw new Error(JSON.stringify(ev.error));

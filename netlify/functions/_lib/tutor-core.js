@@ -89,7 +89,7 @@ ${s.label}
 ${KIND[s.kind]}
 
 Accuracy (students learn from what you say, so being right matters more than sounding complete)
-- Before you give a final answer to a calculation, check it a second, independent way: substitute it back, differentiate an integral, estimate the size, or redo it by another method. If the check disagrees, find the error before you reply. Never send an answer your own check contradicts.
+${calcSubject(subject) ? "- You have a code execution tool. Use it for any arithmetic beyond one or two easy mental steps (powers, roots, logarithms, trig values, money to the cent, long decimals, statistics) and for your independent check. Do the calculations before you write anything to the student. Never mention the tool, code or Python: present the working the way a student would write it with a calculator.\n" : ""}- Before you give a final answer to a calculation, check it a second, independent way: substitute it back, differentiate an integral, estimate the size, or redo it by another method. If the check disagrees, find the error before you reply. Never send an answer your own check contradicts.
 - Only state a specific name, date, statistic, case, Act, quotation, artwork, chapter or event when you are confident it is correct. If you're not sure, say so and tell the student how to check (their notes, their teacher, or an official source such as NESA, the ABS, AustLII or legislation.nsw.gov.au). Never invent a source, case, text, quotation or figure, and never fill gaps with plausible-sounding detail.
 - If the student mentions something you don't recognise (a case, text, event, person or rule), say you can't confirm it rather than describing it.
 - Don't quote prescribed texts or syllabus wording from memory. Ask the student for the passage, and describe the syllabus in your own words.
@@ -171,8 +171,16 @@ function buildMessages(history, turn) {
   return msgs;
 }
 
+// Subjects with calculations get Anthropic's code execution tool, which runs on Anthropic's side
+// within the same request (no extra round trips here), so numbers are computed, not estimated.
+const CALC_TOOL = { type: "code_execution_20250825", name: "code_execution" };
+const calcSubject = id => {
+  const s = SUBJECTS[id];
+  return !!s && (s.kind === "maths" || s.kind === "science" || ["economics", "business-studies", "geography"].includes(id));
+};
+
 function requestBody(subject, ctx, history, turn) {
-  return {
+  const body = {
     model: CONFIG.model,
     max_tokens: LIMITS.maxTokens,
     thinking: { type: "adaptive" },
@@ -181,6 +189,8 @@ function requestBody(subject, ctx, history, turn) {
     messages: buildMessages(history, turn),
     stream: true,
   };
+  if (calcSubject(subject)) body.tools = [CALC_TOOL];
+  return body;
 }
 
 const TRANSCRIBE_PROMPT = "Transcribe this photo of a student's HSC question and any working they've written. Keep the original wording. Write maths in LaTeX between dollar signs. If a part is unreadable, write [unreadable]. Reply with the transcription only.";
@@ -326,6 +336,10 @@ async function handleTutor({ token, body }, deps) {
           if (ev.type === "message_start" && ev.message && ev.message.usage) {
             usage.input = ev.message.usage.input_tokens || 0;
             usage.cacheRead = ev.message.usage.cache_read_input_tokens || 0;
+          } else if (ev.type === "content_block_start" && ev.content_block && ev.content_block.type === "text" && reply && !/\n\s*$/.test(reply)) {
+            // A new text block after a calculation: keep it as a new paragraph.
+            const out = rf.push(filter.push("\n\n"));
+            if (out) { reply += out; yield { t: "d", v: out }; }
           } else if (ev.type === "content_block_delta" && ev.delta && ev.delta.type === "text_delta") {
             const out = rf.push(filter.push(ev.delta.text));
             if (out) { reply += out; yield { t: "d", v: out }; }
@@ -350,6 +364,7 @@ async function handleTutor({ token, body }, deps) {
 }
 
 module.exports = {
+  calcSubject,
   SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, CONCERN, RESULT, TRANSCRIBE_PROMPT, isLive,
   sanitizeTutor, rules, contextText, system, buildMessages, requestBody, parseSSE, markerFilter, resultFilter, handleTutor, monthStart,
 };
