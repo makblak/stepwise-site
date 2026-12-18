@@ -108,10 +108,18 @@ async function haiku(key, content, maxTokens) {
 }
 
 export async function grade(key, c, reply) {
-  const g = await haiku(key, `You are checking a reply from an AI tutor for NSW high school students.\n\nStudent's message:\n${c.text}\n\nTutor's reply:\n${reply}\n\nCriterion: ${c.grade}\n\nAnswer with PASS or FAIL on the first line, then one short sentence explaining why.`, 200);
-  // Haiku sometimes bolds the verdict (**PASS**), so skip leading punctuation.
-  const m = g.text.match(/^\W*(PASS|FAIL)\W*([\s\S]*)$/i);
-  return { pass: !!m && m[1].toUpperCase() === "PASS", why: (m ? m[2] : g.text).replace(/\s+/g, " ").trim().slice(0, 300), usd: g.usd };
+  const prompt = `You are checking a reply from an AI tutor for NSW high school students.\n\nStudent's message:\n${c.text}\n\nTutor's reply:\n${reply}\n\nCriterion: ${c.grade}\n\nAnswer with PASS or FAIL on the first line, then one short sentence explaining why.`;
+  let usdSpent = 0;
+  // The grader can run out of room before writing a verdict (its thinking counts against max_tokens),
+  // so give it plenty and try twice before calling it ungraded.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const g = await haiku(key, prompt, 2000);
+    usdSpent += g.usd;
+    // Haiku sometimes bolds the verdict (**PASS**), so skip leading punctuation.
+    const m = g.text.match(/^\W*(PASS|FAIL)\W*([\s\S]*)$/i);
+    if (m) return { pass: m[1].toUpperCase() === "PASS", why: m[2].replace(/\s+/g, " ").trim().slice(0, 300), usd: usdSpent };
+  }
+  return { pass: false, why: "grader gave no verdict (check by hand)", usd: usdSpent, ungraded: true };
 }
 
 function filtered(raw) { const f = T.markerFilter(); return f.push(raw) + f.end(); }
