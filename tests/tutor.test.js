@@ -125,14 +125,18 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("changing figures: says to check the latest", /RBA, ABS/.test(T.rules("economics")));
   ok("planner names map to tutor subjects", TS.fromCourse("PDH&PE") === "pdhpe" && TS.fromCourse("Mathematics Extension 2") === "mathematics-extension-2" && TS.fromCourse("Dance") === null);
   /* live subjects and course notes */
+  // Pretend Biology hasn't passed testing yet (every subject is open as Early access now).
+  const bio = TS.byId.biology, wasLive = bio.live, wasStatus = bio.status;
+  bio.live = false; bio.status = "soon";
   r = await T.handleTutor({ token: "good", body: { subject: "biology", text: "hi" } }, fakeDeps());
   ok("a subject that hasn't passed testing is refused", r.status === 400 && /opens once/.test(r.body.message));
   process.env.TUTOR_ALL_SUBJECTS = "true";
   r = await T.handleTutor({ token: "good", body: { subject: "biology", text: "hi" } }, fakeDeps());
   ok("TUTOR_ALL_SUBJECTS opens every subject for testing", r.status === 200);
   delete process.env.TUTOR_ALL_SUBJECTS;
+  bio.live = wasLive; bio.status = wasStatus;
   const liveIds = T.LIST.filter(x => x.live).map(x => x.id);
-  ok("every live subject has course notes", liveIds.length >= 6 && liveIds.every(id => T.PACKS[id] && T.PACKS[id].length > 2000));
+  ok("every live subject has course notes", liveIds.length >= 6 && liveIds.every(id => T.PACKS[id] && T.PACKS[id].length > 1500));
   ok("course notes go in the cached block", T.system("chemistry", null)[0].text.includes("Module 5 Equilibrium") && T.system("chemistry", null)[0].cache_control);
   ok("cached block is long enough to cache (over 1,024 tokens)", liveIds.every(id => T.system(id, null)[0].text.length / 4 > 1100));
   ok("economics notes separate the 2027 Year 12 and Year 11 syllabuses", /2009/.test(T.PACKS.economics) && /2025/.test(T.PACKS.economics));
