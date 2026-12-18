@@ -15,6 +15,21 @@ export default async (req, context) => {
   if (ctx === "production" || /(^|\.)stepwisetutoring\.au$/.test(host)) return json(404, {});
   const body = await req.json().catch(() => ({}));
   if (crypto.createHash("sha256").update(String(body.token || "")).digest("hex") !== TOKEN_SHA256) return json(404, {});
+  // Read back a run's results: { token, results: "run-id", full: true for replies }.
+  if (body.results) {
+    const db = rest.createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const cols = body.full ? "id,case_id,subject,grp,pass,checks,usd,ms,output_tokens,error,reply,answer" : "id,case_id,subject,grp,pass,checks,usd,ms,output_tokens,error";
+    const r = await db.from("eval_results").select(cols).eq("run_id", String(body.results).slice(0, 60)).order("id", { ascending: true }).limit(1000);
+    return json(r.error ? 500 : 200, r.error || r.data);
+  }
+  if (body.spend) {
+    const db = rest.createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const r = await db.from("eval_results").select("run_id,usd").limit(5000);
+    if (r.error) return json(500, r.error);
+    const by = {}; let total = 0;
+    for (const x of r.data) if (x.usd) { by[x.run_id] = (by[x.run_id] || 0) + Number(x.usd); total += Number(x.usd); }
+    return json(200, { total, byRun: by });
+  }
   const out = {
     context: ctx, host, node: process.version,
     has: { ANTHROPIC_API_KEY: !!process.env.ANTHROPIC_API_KEY, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: !!process.env.SUPABASE_SERVICE_ROLE_KEY },
