@@ -101,7 +101,7 @@ window.StepwiseAPI = (function () {
     run: input => call("plan", input),
     whatIf: (input, changes) => call("whatif", { input, changes }),
     assessments: (action, extra) => call("assessments", { action, ...(extra || {}) }),
-    checkout: interval => call("checkout", { interval: interval === "year" ? "year" : "month" }),
+    checkout: () => call("checkout", {}),
     portal: () => call("portal"),
   };
 })();
