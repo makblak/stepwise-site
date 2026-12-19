@@ -226,3 +226,13 @@ create policy "read own practice log" on public.practice_log for select using (a
 grant select on public.practice_log to authenticated;
 grant all on public.practice_log to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- Small key-value store for the daily check (e.g. the last Claude spend limit Marcus was told to set).
+-- Server only: no policies, so students can't read it.
+create table if not exists public.ops_state (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.ops_state enable row level security;
+grant all on public.ops_state to service_role;
