@@ -149,6 +149,12 @@ async function alertConcern(convId) {
 // limit, so every student is blocked. Emails at most once an hour per function instance.
 let lastBillingAlert = 0;
 async function alertBilling(detail) {
+  // Recorded for the ops-status page (read by Marcus's watch), then emailed if email is set up.
+  try {
+    const value = { detail: String(detail).slice(0, 300) }, at = new Date().toISOString();
+    const r = await db().from("ops_state").update({ value, updated_at: at }).eq("key", "billing_error").select("key");
+    if (!r.data || !r.data.length) await db().from("ops_state").insert({ key: "billing_error", value, updated_at: at });
+  } catch (e) { console.error("billing_error record failed", e); }
   const key = process.env.RESEND_API_KEY, to = process.env.ALERT_EMAIL;
   if (!key || !to || Date.now() - lastBillingAlert < 3600e3) return;
   lastBillingAlert = Date.now();
