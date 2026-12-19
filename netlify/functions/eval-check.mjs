@@ -22,6 +22,17 @@ export default async (req, context) => {
     const r = await db.from("eval_results").select(cols).eq("run_id", String(body.results).slice(0, 60)).order("id", { ascending: true }).limit(1000);
     return json(r.error ? 500 : 200, r.error || r.data);
   }
+  // Which app tables exist: { token, tables: true }. Row counts only, never contents.
+  if (body.tables) {
+    const db = rest.createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const names = ["profiles", "practice_log", "tutor_reports", "tutor_conversations", "tutor_messages", "practice_results", "eval_results"];
+    const out = {};
+    for (const n of names) {
+      const r = await db.from(n).select("*", { count: "exact", head: true });
+      out[n] = r.error ? { error: r.error.message || r.error } : { rows: r.count };
+    }
+    return json(200, out);
+  }
   if (body.spend) {
     const db = rest.createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
     const r = await db.from("eval_results").select("run_id,usd").limit(5000);
