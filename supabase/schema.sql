@@ -143,8 +143,11 @@ create table if not exists public.tutor_messages (
   input_tokens integer,
   output_tokens integer,
   cache_read_tokens integer,
+  usd numeric,
   created_at timestamptz not null default now()
 );
+-- Added after launch planning: what each reply cost, for the per-student allowance.
+alter table public.tutor_messages add column if not exists usd numeric;
 create index if not exists tutor_msg_conv on public.tutor_messages (conversation_id, id);
 create index if not exists tutor_msg_user_time on public.tutor_messages (user_id, role, created_at);
 

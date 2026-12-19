@@ -31,7 +31,7 @@ window.STEPWISE_PREVIEW = true;
     { id: 2, course: "Mathematics Advanced", task_date: ago(35), title: "Trial-style test", mark: 85, class_avg: 71, rank: 6, cohort: 60 },
     { id: 3, course: "Chemistry", task_date: ago(9), title: "Module 5 test", mark: 84, class_avg: 66, rank: 3, cohort: 40 },
   ];
-  let nextChat = 3, tutorUsed = 14;
+  let nextChat = 3, tutorUsed = 1.9;
   const practice = [
     { subject: "mathematics-extension-1", topic: "Integration by substitution", marks: 4, out_of: 9 },
     { subject: "mathematics-extension-1", topic: "Inverse trigonometric functions", marks: 5, out_of: 6 },
@@ -106,8 +106,8 @@ window.STEPWISE_PREVIEW = true;
       if (mode !== "pro") return { status: 402, data: { message: "Stepwise Tutor is part of Pro." } };
       let c = chats.find(x => x.id === body.conversationId);
       if (!c) { c = { id: nextChat++, subject: body.subject, title: (body.text || "Photo question").slice(0, 60), updated_at: new Date().toISOString() }; chats.unshift(c); chatMsgs[c.id] = []; }
-      tutorUsed++;
-      onEvent({ t: "meta", conversationId: c.id, left: 300 - tutorUsed, title: c.title });
+      tutorUsed += 0.02;
+      onEvent({ t: "meta", conversationId: c.id, usedPct: Math.round(tutorUsed / 13.5 * 100), title: c.title });
       const full = /full|solution/i.test(body.text || "");
       const isPractice = /practice question/i.test(body.text || "");
       const isCheck = /check|my answer|I got/i.test(body.text || "");

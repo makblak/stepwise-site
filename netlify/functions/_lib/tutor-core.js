@@ -6,8 +6,12 @@ const { SUBJECTS: LIST, byId: SUBJECTS } = require("../../../public/js/tutor-sub
 const PACKS = require("./packs/index.js");
 
 const LIMITS = {
-  monthly: 300,          // student messages per calendar month (fair use)
-  daily: 60,             // student messages per day
+  // Each Pro student gets a dollar allowance of Claude usage, not a message count, so a long
+  // photo-heavy Extension 2 chat and a quick definition are charged at what they really cost.
+  // A$35 - Stripe (~A$0.90) - A$10 minimum profit = A$24.10; less 10% GST on credits and ~3%
+  // bank fee = ~A$21.30 = ~US$13.50 at 0.65. The daily cap is a third, so cramming still works.
+  monthlyUsd: Number(process.env.TUTOR_MONTHLY_USD || 13.5),
+  dailyUsd: Number(process.env.TUTOR_DAILY_USD || 4.5),
   textChars: 4000,       // longest message accepted
   imageChars: 7000000,   // base64 length, about 5 MB; the page shrinks photos well below this
   history: 16,           // earlier messages sent back to Claude for context
@@ -19,7 +23,20 @@ const CONFIG = {
   transcribeModel: process.env.TUTOR_TRANSCRIBE_MODEL || "claude-haiku-5-5",
   effort: process.env.TUTOR_EFFORT || "medium",
   apiVersion: "2026-10-21",
+  // US$ per million tokens. Kept on the high side so the allowance never undercharges.
+  prices: {
+    main: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
+    transcribe: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
+  },
 };
+
+// What one call cost in US$, from the usage Claude reports.
+function costUsd(u, which = "main") {
+  const p = CONFIG.prices[which];
+  if (!u) return 0;
+  return ((u.input || 0) * p.input + (u.output || 0) * p.output + (u.cacheRead || 0) * p.cacheRead + (u.cacheWrite || 0) * p.cacheWrite) / 1e6;
+}
+const pctOf = usd => Math.min(100, Math.round((usd / LIMITS.monthlyUsd) * 100));
 
 // The model ends a reply with this after marking a practice attempt, so the result can feed
 // back into the planner. Removed before the student sees it.
@@ -284,11 +301,14 @@ function resultFilter() {
 
 /* ---------- the request ---------- */
 
+// Claude API refusals that mean the account is out of credit or over its spend limit.
+const BILLING = /credit balance|usage limits|spend_limit|enforced_spend_limit|billing/i;
+
 const monthStart = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 const dayStart = (now = new Date()) => new Date(now.getTime() - 864e5).toISOString();
 
 /**
- * deps: getUser(token), getProfile(id), isPro(profile), countMessagesSince(uid, iso),
+ * deps: getUser(token), getProfile(id), isPro(profile), spentSince(uid, iso) in US$,
  *       getConversation(uid, id), createConversation(uid, subject, title), listHistory(convId, n),
  *       saveTurn({ uid, convId, user, assistant, usage, flagged }), getContext(uid),
  *       transcribe(image) -> text, streamClaude(body) -> async iterable of SSE text chunks
@@ -304,10 +324,10 @@ async function handleTutor({ token, body }, deps) {
   const input = sanitizeTutor(body);
   if (input.error) return { status: 400, body: { error: "input", message: input.error } };
 
-  const usedMonth = await deps.countMessagesSince(user.id, monthStart());
-  if (usedMonth >= LIMITS.monthly) return { status: 429, body: { error: "limit", message: `You've used this month's ${LIMITS.monthly} tutor messages. They reset on the 1st.` } };
-  const usedDay = await deps.countMessagesSince(user.id, dayStart());
-  if (usedDay >= LIMITS.daily) return { status: 429, body: { error: "limit", message: "That's a lot of questions in one day. Take a break and come back tomorrow." } };
+  const spentMonth = await deps.spentSince(user.id, monthStart());
+  if (spentMonth >= LIMITS.monthlyUsd) return { status: 429, body: { error: "limit", message: "You've used this month's tutor allowance. It resets on the 1st." } };
+  const spentDay = await deps.spentSince(user.id, dayStart());
+  if (spentDay >= LIMITS.dailyUsd) return { status: 429, body: { error: "limit", message: "You've reached today's tutor limit. Take a break and come back tomorrow." } };
 
   let conv;
   if (input.conversationId) {
@@ -320,10 +340,14 @@ async function handleTutor({ token, body }, deps) {
 
   // A photo is transcribed once and the text is kept with the message, so later replies in
   // the chat can still see the question. The photo itself is never stored.
-  let stored = input.text;
+  let stored = input.text, extraUsd = 0;
   if (input.image) {
     let transcript = "";
-    try { transcript = await deps.transcribe(input.image); } catch (e) { transcript = "[photo could not be transcribed]"; }
+    try {
+      const t = await deps.transcribe(input.image);
+      transcript = typeof t === "string" ? t : t.text;
+      extraUsd = (t && t.usage) ? costUsd(t.usage, "transcribe") : 0;
+    } catch (e) { transcript = "[photo could not be transcribed]"; }
     stored = `${input.text || "(photo only)"}\n\n[Photo transcription]\n${transcript}`;
   }
   if (!conv) {
@@ -332,18 +356,18 @@ async function handleTutor({ token, body }, deps) {
   }
 
   const req = requestBody(input.subject, ctx, history, input);
-  const left = LIMITS.monthly - usedMonth - 1;
 
   async function* events() {
-    yield { t: "meta", conversationId: conv.id, left, title: conv.title };
+    yield { t: "meta", conversationId: conv.id, usedPct: pctOf(spentMonth), title: conv.title };
     const filter = markerFilter(), rf = resultFilter(), state = {};
-    let reply = "", usage = { input: 0, output: 0, cacheRead: 0 };
+    let reply = "", usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
     try {
       for await (const chunk of await deps.streamClaude(req)) {
         for (const ev of parseSSE(state, chunk)) {
           if (ev.type === "message_start" && ev.message && ev.message.usage) {
             usage.input = ev.message.usage.input_tokens || 0;
             usage.cacheRead = ev.message.usage.cache_read_input_tokens || 0;
+            usage.cacheWrite = ev.message.usage.cache_creation_input_tokens || 0;
           } else if (ev.type === "content_block_start" && ev.content_block && ev.content_block.type === "text" && reply && !/\n\s*$/.test(reply)) {
             // A new text block after a calculation: keep it as a new paragraph.
             const out = rf.push(filter.push("\n\n"));
@@ -361,18 +385,20 @@ async function handleTutor({ token, body }, deps) {
       const rest = rf.push(filter.end()) + rf.end();
       if (rest) { reply += rest; yield { t: "d", v: rest }; }
     } catch (err) {
+      if (BILLING.test(String(err && err.message))) { try { await deps.alertBilling(String(err.message)); } catch (e) { /* best effort */ } }
       yield { t: "error", message: reply ? "The reply was cut off. Ask again to continue." : "The tutor couldn't answer just now. Try again in a minute." };
       if (!reply) return; // nothing to save, and the message isn't counted
     }
     reply = reply.replace(/\s+$/, "");
-    await deps.saveTurn({ uid: user.id, convId: conv.id, subject: input.subject, user: { content: stored, hadImage: !!input.image }, assistant: { content: reply }, usage, flagged: filter.flagged, results: rf.results });
-    yield { t: "end", flagged: filter.flagged, results: rf.results };
+    const usd = costUsd(usage) + extraUsd;
+    await deps.saveTurn({ uid: user.id, convId: conv.id, subject: input.subject, user: { content: stored, hadImage: !!input.image }, assistant: { content: reply }, usage, usd, flagged: filter.flagged, results: rf.results });
+    yield { t: "end", flagged: filter.flagged, results: rf.results, usedPct: pctOf(spentMonth + usd) };
   }
   return { status: 200, events: events() };
 }
 
 module.exports = {
   calcSubject,
-  SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, CONCERN, RESULT, TRANSCRIBE_PROMPT, isLive,
+  SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, BILLING, costUsd, pctOf, CONCERN, RESULT, TRANSCRIBE_PROMPT, isLive,
   sanitizeTutor, rules, contextText, system, buildMessages, requestBody, parseSSE, markerFilter, resultFilter, handleTutor, monthStart,
 };

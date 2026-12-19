@@ -67,8 +67,9 @@ window.StepwiseAPI = (function () {
     async tutorUsed() {
       if (!sb) return 0;
       const now = new Date(), start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-      const { count } = await sb.from("tutor_messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", start);
-      return count || 0;
+      // US$ of tutor usage this month (each reply stores what it cost).
+      const { data } = await sb.from("tutor_messages").select("usd").eq("role", "assistant").gte("created_at", start).limit(5000);
+      return (data || []).reduce((a, r) => a + Number(r.usd || 0), 0);
     },
     // Sends a question and calls onEvent for each streamed piece: {t:"meta"|"d"|"end"|"error"}.
     async tutor(body, onEvent) {

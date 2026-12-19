@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const cfg = window.STEPWISE_CONFIG || {};
   const proOpen = !!window.STEPWISE_PREVIEW || !!cfg.proOpen;
-  const MONTHLY = 300;
+  const MONTHLY_USD = 13.5; // must match LIMITS.monthlyUsd in tutor-core.js
   const TS = window.STEPWISE_TUTOR_SUBJECTS;
   const label = id => (TS.byId[id] || {}).label || "";
   const PHOTO_MARK = "\n\n[Photo transcription]\n";
@@ -41,10 +41,11 @@
   }
   async function updateUsed() {
     state.used = await api.tutorUsed();
-    showUsed(MONTHLY - state.used);
+    showUsed(Math.min(100, Math.round((state.used / MONTHLY_USD) * 100)));
   }
-  function showUsed(left) {
-    $("used").textContent = `${Math.max(0, left)} of ${MONTHLY} messages left this month`;
+  function showUsed(pct) {
+    if (typeof pct !== "number" || isNaN(pct)) return;
+    $("used").textContent = `${pct}% of this month's tutor allowance used`;
   }
   // Subject list: the student's own subjects (from their latest planner run) first.
   async function fillSubjects() {
@@ -172,12 +173,12 @@
           state.conv = { id: ev.conversationId, subject: state.subject, title: ev.title };
           setSubject(state.subject, true);
           $("chatTitle").textContent = ev.title || "";
-          showUsed(ev.left);
+          showUsed(ev.usedPct);
         } else if (ev.t === "d") {
           reply += ev.v;
           if (!frame) frame = requestAnimationFrame(paint);
         } else if (ev.t === "error") failed = ev.message;
-        else if (ev.t === "end" && ev.results && ev.results.length) results = ev.results;
+        else if (ev.t === "end") { showUsed(ev.usedPct); if (ev.results && ev.results.length) results = ev.results; }
       });
       if (res.status !== 200) failed = (res.data && res.data.message) || "The tutor couldn't answer just now. Try again in a minute.";
       if (res.status === 401) openSignin("Your sign-in has expired. Enter your email to get a new link.");

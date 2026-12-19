@@ -35,11 +35,12 @@ const deps = {
     const { data } = await db().from("profiles").select("plan, current_period_end").eq("id", id).maybeSingle();
     return data;
   },
-  async countMessagesSince(uid, iso) {
-    const { count, error } = await db().from("tutor_messages").select("id", { count: "exact", head: true })
-      .eq("user_id", uid).eq("role", "user").gte("created_at", iso);
+  // US$ of Claude usage this student has used since a time (stored on each reply).
+  async spentSince(uid, iso) {
+    const { data, error } = await db().from("tutor_messages").select("usd")
+      .eq("user_id", uid).eq("role", "assistant").gte("created_at", iso).limit(5000);
     if (error) throw error;
-    return count || 0;
+    return (data || []).reduce((a, r) => a + Number(r.usd || 0), 0);
   },
   async getConversation(uid, id) {
     const { data } = await db().from("tutor_conversations").select("id, subject, title").eq("id", id).eq("user_id", uid).maybeSingle();
@@ -90,11 +91,11 @@ const deps = {
       targets, top, practice: prac, papers: papers || [],
     };
   },
-  async saveTurn({ uid, convId, subject, user, assistant, usage, flagged, results }) {
+  async saveTurn({ uid, convId, subject, user, assistant, usage, usd, flagged, results }) {
     const { error } = await db().from("tutor_messages").insert([
       { conversation_id: convId, user_id: uid, role: "user", content: user.content, had_image: user.hadImage },
       { conversation_id: convId, user_id: uid, role: "assistant", content: assistant.content, flagged,
-        input_tokens: usage.input, output_tokens: usage.output, cache_read_tokens: usage.cacheRead },
+        input_tokens: usage.input, output_tokens: usage.output, cache_read_tokens: usage.cacheRead, usd: Number((usd || 0).toFixed(6)) },
     ]);
     if (error) throw error;
     if (results && results.length) {
@@ -110,8 +111,13 @@ const deps = {
       messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", ...image } }, { type: "text", text: core.TRANSCRIBE_PROMPT }] }],
     });
     const j = await r.json();
-    return (j.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+    const u = j.usage || {};
+    return {
+      text: (j.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim(),
+      usage: { input: u.input_tokens || 0, output: u.output_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0 },
+    };
   },
+  alertBilling,
   async streamClaude(body) {
     const r = await post(body);
     const decoder = new TextDecoder();
@@ -137,6 +143,26 @@ async function alertConcern(convId) {
       }),
     });
   } catch (e) { console.error("alert failed", e); }
+}
+
+// The Claude API refused a reply because the account is out of credit or over its spend
+// limit, so every student is blocked. Emails at most once an hour per function instance.
+let lastBillingAlert = 0;
+async function alertBilling(detail) {
+  const key = process.env.RESEND_API_KEY, to = process.env.ALERT_EMAIL;
+  if (!key || !to || Date.now() - lastBillingAlert < 3600e3) return;
+  lastBillingAlert = Date.now();
+  try {
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: "ATAR Actuary <noreply@stepwisetutoring.au>", to: [to],
+        subject: "Action needed: Ask the Actuary is down (Claude credit or spend limit)",
+        text: `The Claude API refused a tutor reply, so students can't use Ask the Actuary right now.\n\nFix: open console.anthropic.com, then add credit or raise the monthly spend limit.\n\nWhat the API said: ${String(detail).slice(0, 400)}`,
+      }),
+    });
+  } catch (e) { console.error("billing alert failed", e); }
 }
 
 const jsonResponse = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });

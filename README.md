@@ -14,7 +14,7 @@
 
 | | Free | Pro ($35 a month) |
 | --- | --- | --- |
-| Ask the Actuary (AI tutor, 25 most popular HSC courses) | No | Up to 300 messages a month, 60 a day |
+| Ask the Actuary (AI tutor, 25 most popular HSC courses) | No | Monthly dollar allowance per student (LIMITS.monthlyUsd, default US$13.50), daily cap a third of that |
 | Runs | 3 per calendar month | Unlimited |
 | Chance, range, subject breakdown, summary | Yes | Yes |
 | Share card (image of the result) | Yes | Yes |
