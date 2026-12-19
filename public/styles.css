@@ -649,3 +649,8 @@ form#logForm { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 form#logForm fieldset.lost, form#logForm label.f.wide:has(#lgTopics) { grid-column: 1 / -1; }
 form#logForm fieldset.lost { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 760px) { form#logForm { grid-template-columns: 1fr 1fr; } form#logForm .wide { grid-column: 1 / -1; } form#logForm fieldset.lost { grid-template-columns: 1fr 1fr; } }
+
+/* Results row above the school rankings */
+.tutor .ranks + .ranks { margin-top: 14px; border-top-width: 1px; }
+.tutor .ranks .rk { white-space: nowrap; }
+.tutor .ranks.res .rk { font-size: clamp(1.5rem, 1.1rem + 1.1vw, 2.05rem); }
