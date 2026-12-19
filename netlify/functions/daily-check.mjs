@@ -13,7 +13,7 @@ async function email(subject, text) {
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: "ATAR Actuary <noreply@stepwisetutoring.au>", to: [to], subject, text }),
+    body: JSON.stringify({ from: process.env.ALERT_FROM || "ATAR Actuary <onboarding@resend.dev>", to: [to], subject, text }),
   });
   if (!r.ok) console.error("daily-check email failed", r.status, await r.text().catch(() => ""));
 }

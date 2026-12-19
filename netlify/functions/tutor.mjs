@@ -137,7 +137,7 @@ async function alertConcern(convId) {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "ATAR Actuary <noreply@stepwisetutoring.au>", to: [to],
+        from: process.env.ALERT_FROM || "ATAR Actuary <onboarding@resend.dev>", to: [to],
         subject: "Ask the Actuary chat flagged for review",
         text: `An Ask the Actuary reply included safety information. Review conversation ${convId} in Supabase (table tutor_conversations, flagged = true) today.`,
       }),
@@ -157,7 +157,7 @@ async function alertBilling(detail) {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "ATAR Actuary <noreply@stepwisetutoring.au>", to: [to],
+        from: process.env.ALERT_FROM || "ATAR Actuary <onboarding@resend.dev>", to: [to],
         subject: "Action needed: Ask the Actuary is down (Claude credit or spend limit)",
         text: `The Claude API refused a tutor reply, so students can't use Ask the Actuary right now.\n\nFix: open console.anthropic.com, then add credit or raise the monthly spend limit.\n\nWhat the API said: ${String(detail).slice(0, 400)}`,
       }),
