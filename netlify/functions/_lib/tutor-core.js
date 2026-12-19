@@ -136,6 +136,13 @@ function contextText(ctx) {
   }
   if (ctx.top && ctx.top.length) lines.push(`Where the planner says study hours count most right now: ${ctx.top.join(", ")}.`);
   // Practice so far in this subject, weakest topics first.
+  if (ctx.papers && ctx.papers.length) {
+    // From the practice tracker: what the student has logged in this subject, newest first.
+    lines.push(`Papers the student logged in this subject (newest first): ${ctx.papers.map(p => {
+      const lost = [["concept gaps", p.lost_concept], ["working", p.lost_working], ["careless", p.lost_careless], ["time", p.lost_time]].filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v}`).join(", ");
+      return `${p.title} (${p.done_on}) ${p.marks}/${p.out_of}${lost ? `, marks lost to ${lost}` : ""}${p.topics ? `, topics to revisit: ${p.topics}` : ""}`;
+    }).join("; ")}. Aim practice at the flagged topics and at the kind of mark they lose most.`);
+  }
   if (ctx.practice && ctx.practice.length) {
     lines.push(`Practice marked so far in this subject (last 60 days): ${ctx.practice.map(p => `${p.topic} ${p.marks}/${p.outOf}`).join("; ")}.`);
   }

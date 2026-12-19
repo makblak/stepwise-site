@@ -634,3 +634,18 @@ table.need td.go, table.prac td:last-child { text-align: right; vertical-align: 
 .tut-main > .thread { grid-row: 3; }
 .tut-main > .quick { grid-row: 4; }
 .tut-main > .composer { grid-row: 5; }
+
+/* Practice tracker */
+fieldset.lost { border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px 12px; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: 10px; min-width: 0; }
+fieldset.lost legend { font-size: 0.82rem; font-weight: 700; padding: 0 4px; }
+fieldset.lost input { width: 100%; }
+table.logsum td .up { color: var(--good); font-weight: 600; }
+table.logsum td .down { color: var(--warn); font-weight: 600; }
+details.loglist summary { cursor: pointer; font-weight: 600; margin: 6px 0 10px; }
+.sub-h { font-size: 1.05rem; margin-top: 10px; }
+@media (min-width: 641px) { table.logsum { min-width: 720px; } }
+/* Tracker form: two tidy rows, then the lost-marks split and topics across the full width */
+form#logForm { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+form#logForm fieldset.lost, form#logForm label.f.wide:has(#lgTopics) { grid-column: 1 / -1; }
+form#logForm fieldset.lost { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) { form#logForm { grid-template-columns: 1fr 1fr; } form#logForm .wide { grid-column: 1 / -1; } form#logForm fieldset.lost { grid-template-columns: 1fr 1fr; } }

@@ -58,10 +58,11 @@ const deps = {
   // What the planner knows: latest result, target marks, recent tasks and practice in this subject.
   async getContext(uid, subject) {
     const since = new Date(Date.now() - 60 * 864e5).toISOString();
-    const [{ data: h }, { data: tasks }, { data: practice }] = await Promise.all([
+    const [{ data: h }, { data: tasks }, { data: practice }, { data: papers }] = await Promise.all([
       db().from("plan_history").select("goal, p, median, inputs").eq("user_id", uid).order("created_at", { ascending: false }).limit(1),
       db().from("assessments").select("course, title, task_date, mark, class_avg").eq("user_id", uid).order("task_date", { ascending: false }).limit(6),
       db().from("practice_results").select("topic, marks, out_of").eq("user_id", uid).eq("subject", subject).gte("created_at", since).limit(500),
+      db().from("practice_log").select("title, done_on, marks, out_of, lost_concept, lost_working, lost_careless, lost_time, topics").eq("user_id", uid).eq("subject", subject).order("done_on", { ascending: false }).limit(5),
     ]);
     const last = h && h[0];
     // Practice totals by topic, weakest first.
@@ -71,7 +72,7 @@ const deps = {
       t.marks += Number(r.marks); t.outOf += Number(r.out_of);
     }
     const prac = Object.values(byTopic).sort((a, b) => a.marks / a.outOf - b.marks / b.outOf).slice(0, 8);
-    if (!last && !(tasks && tasks.length) && !prac.length) return null;
+    if (!last && !(tasks && tasks.length) && !prac.length && !(papers && papers.length)) return null;
     let targets = null, top = [];
     if (last && last.inputs && last.inputs.subjects) {
       try {
@@ -86,7 +87,7 @@ const deps = {
       yearLevel: last && last.inputs && last.inputs.yearLevel, goal: last && Number(last.goal),
       p: last ? Number(last.p) : undefined, median: last && Number(last.median),
       subjects: last && last.inputs && (last.inputs.subjects || []).map(s => s.course), tasks: tasks || [],
-      targets, top, practice: prac,
+      targets, top, practice: prac, papers: papers || [],
     };
   },
   async saveTurn({ uid, convId, subject, user, assistant, usage, flagged, results }) {

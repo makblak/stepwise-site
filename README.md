@@ -12,7 +12,7 @@
 
 ## Plans
 
-| | Free | Pro ($30 a month or $239 a year) |
+| | Free | Pro ($35 a month or $279 a year) |
 | --- | --- | --- |
 | Ask the Actuary (AI tutor, 25 most popular HSC courses) | No | Up to 300 messages a month, 60 a day |
 | Runs | 3 per calendar month | Unlimited |
@@ -45,7 +45,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 5. Keep the **service_role** key for step 3. Never put it in any file or chat.
 
 ### 2. Stripe (test mode first)
-1. Product catalogue: add "ATAR Actuary Pro" with **two** recurring prices: A$30 monthly and A$239 yearly. Copy both **Price IDs** (`price_...`).
+1. Product catalogue: add "ATAR Actuary Pro" with **two** recurring prices: A$35 monthly and A$279 yearly. Copy both **Price IDs** (`price_...`).
 2. Settings, Billing, Customer portal: turn on cancelling subscriptions and updating payment methods. Optionally allow switching between the two prices.
 3. Copy the test **secret key** (`sk_test_...`) for step 3.
 

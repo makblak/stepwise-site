@@ -63,6 +63,7 @@ window.StepwiseAPI = (function () {
       return data || [];
     },
     report(body) { return call("report", body); },
+    practiceLog(body) { return call("practice-log", body); },
     async tutorUsed() {
       if (!sb) return 0;
       const now = new Date(), start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
