@@ -91,7 +91,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 
 - **Marks you need** (`_lib/goals.js`): finds, by bisection, the smallest shift (the same for every subject, in state standard deviations) that gives a 50% and an 80% chance of the goal, using the engine's fixed random draws so the search is smooth. Each subject's shifted position is turned back into an HSC mark, and into changes from the rank and task mark the student entered (the engine's own rank and class-spread assumptions run backwards).
 - **Course chances** (`_lib/goals.js`): the share of the same 6,000 simulated ATARs that, plus the student's bonus points, reach each course's selection rank. Students enter the selection rank themselves; nothing about any university is stored in the site. The preference check follows UAC's rule that preferences are considered in order: it warns when nothing is safe and when a safe course sits above others.
-- **Strategist** (A$100 a month): not self-serve. The pricing section links to the enquiry form with Strategist preselected (`index.html?topic=strategist`). Places are confirmed and billed by hand. Human help covers Maths, Chemistry and Economics.
+- **Strategist** (A$135 a month): not self-serve. The pricing section links to the enquiry form with Strategist preselected (`index.html?topic=strategist`). Places are confirmed and billed by hand. Human help covers Maths, Chemistry and Economics.
 
 ## Ask the Actuary (AI tutor, Pro)
 
