@@ -93,8 +93,10 @@ const deps = {
   },
   async saveTurn({ uid, convId, subject, user, assistant, usage, usd, flagged, results }) {
     const { error } = await db().from("tutor_messages").insert([
-      { conversation_id: convId, user_id: uid, role: "user", content: user.content, had_image: user.hadImage },
-      { conversation_id: convId, user_id: uid, role: "assistant", content: assistant.content, flagged,
+      // Both rows carry the same columns, so the insert is valid whatever the database client does.
+      { conversation_id: convId, user_id: uid, role: "user", content: user.content, had_image: !!user.hadImage, flagged: false,
+        input_tokens: null, output_tokens: null, cache_read_tokens: null, usd: 0 },
+      { conversation_id: convId, user_id: uid, role: "assistant", content: assistant.content, had_image: false, flagged: !!flagged,
         input_tokens: usage.input, output_tokens: usage.output, cache_read_tokens: usage.cacheRead, usd: Number((usd || 0).toFixed(6)) },
     ]);
     if (error) throw error;
