@@ -61,7 +61,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 | `STRIPE_SECRET_KEY` | `sk_test_...` |
 | `STRIPE_PRICE_ID` | monthly `price_...` |
 | `STRIPE_WEBHOOK_SECRET` | from step 4 |
-| `SITE_URL` | e.g. `https://stepwisetutoring.au` |
+| `SITE_URL` | e.g. `https://stepwisetutoring.com.au` |
 | `PRO_OPEN` | leave unset until you open Pro, then `true` |
 | `ANTHROPIC_API_KEY` | from console.anthropic.com (API keys). Set a monthly spend limit there too |
 | `RESEND_API_KEY`, `ALERT_EMAIL` | optional: email you when a tutor chat is flagged for safety |
