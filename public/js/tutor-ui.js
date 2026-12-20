@@ -55,7 +55,7 @@
       const last = h && h[h.length - 1];
       mine = [...new Set(((last && last.inputs && last.inputs.subjects) || []).map(x => TS.fromCourse(x.course)).filter(Boolean))];
     } catch (e) { /* no history yet */ }
-    const tag = s => (s.status === "early" ? " (early access)" : s.live ? "" : " (opening soon)");
+    const tag = s => (s.live ? "" : " (opening soon)");
     const opt = s => `<option value="${s.id}"${s.live || window.STEPWISE_PREVIEW_ALL ? "" : " disabled"}>${R.esc(s.label)}${tag(s)}</option>`;
     mine = mine.filter(id => TS.byId[id].live);
     let html = mine.length ? `<optgroup label="Your subjects">${mine.map(id => opt(TS.byId[id])).join("")}</optgroup>` : "";
@@ -74,8 +74,6 @@
     state.subject = s;
     $("subjPick").value = s;
     $("subjPick").classList.toggle("locked", !!locked);
-    const sub = TS.byId[s];
-    $("earlyNote").hidden = !(sub && sub.status === "early");
   }
   function newChat(subject) {
     state.conv = null;
