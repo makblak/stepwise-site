@@ -34,6 +34,7 @@
   const val = v => (v === undefined || v === null ? "" : v);
   function addRow(d) {
     d = d || {};
+    if (d.course && ex.aliases && ex.aliases[d.course]) d.course = ex.aliases[d.course]; // e.g. PDH&PE is now Health & Movement Science
     const i = uid++;
     const tr = document.createElement("tr");
     tr.innerHTML = `

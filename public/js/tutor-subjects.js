@@ -37,7 +37,7 @@
   ];
   for (const s of SUBJECTS) s.live = s.status !== "soon";
   // Planner course names that differ from the tutor's labels, so a student's own subjects can be listed first.
-  const FROM_PLANNER = { "PDH&PE": "pdhpe", "PDHPE": "pdhpe", "Health and Movement Science": "pdhpe", "Community & Family Studies": "community-and-family-studies", "Society & Culture": "society-and-culture", "Design & Technology": "design-and-technology" };
+  const FROM_PLANNER = { "PDH&PE": "pdhpe", "PDHPE": "pdhpe", "Health and Movement Science": "pdhpe", "Health & Movement Science": "pdhpe", "Community & Family Studies": "community-and-family-studies", "Society & Culture": "society-and-culture", "Design & Technology": "design-and-technology" };
   const byId = Object.fromEntries(SUBJECTS.map(s => [s.id, s]));
   const fromCourse = name => FROM_PLANNER[name] || (SUBJECTS.find(s => s.label === name) || {}).id || null;
   const api = { SUBJECTS, byId, fromCourse };
