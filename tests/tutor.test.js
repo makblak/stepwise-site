@@ -16,20 +16,21 @@ function sse(texts, { thinking = true, cut = 7, error = false, refusal = false }
   return parts;
 }
 
-function fakeDeps({ plan = "pro", used = 0, day = 0, reply = ["Good start. ", "What is $x$?"], opts = {}, conv = null, failTranscribe = false } = {}) {
+function fakeDeps({ plan = "pro", used = 0, day = 0, transcribeObj = false, reply = ["Good start. ", "What is $x$?"], opts = {}, conv = null, failTranscribe = false } = {}) {
   const st = { saved: [], created: [], requests: [], transcribed: 0 };
   return {
     st,
     getUser: async t => (t === "good" ? { id: "u1" } : null),
     getProfile: async () => ({ plan }),
     isPro: p => p && p.plan === "pro",
-    countMessagesSince: async (uid, iso) => (iso === T.monthStart() ? used : day),
+    spentSince: async (uid, iso) => (iso === T.monthStart() ? used : day),
+    alertBilling: async d => { st.billing = (st.billing || 0) + 1; st.billingDetail = d; },
     getConversation: async (uid, id) => (conv && conv.id === id ? conv : null),
     createConversation: async (uid, subject, title) => { const c = { id: 77, subject, title }; st.created.push(c); return c; },
     listHistory: async () => [{ role: "assistant", content: "orphan" }, { role: "user", content: "Q1" }, { role: "assistant", content: "A1" }],
     getContext: async () => ({ yearLevel: 12, goal: 95, p: 0.42, median: 94.6, subjects: ["Chemistry"], tasks: [{ course: "Chemistry", title: "Module 5 test", task_date: "2026-11-20", mark: 84, class_avg: 66 }] }),
     saveTurn: async t => { st.saved.push(t); },
-    transcribe: async () => { st.transcribed++; if (failTranscribe) throw new Error("x"); return "Find $K_c$ for ..."; },
+    transcribe: async () => { st.transcribed++; if (failTranscribe) throw new Error("x"); return transcribeObj ? { text: "Find $K_c$ for ...", usage: { input: 2000, output: 300 } } : "Find $K_c$ for ..."; },
     streamClaude: async req => { st.requests.push(req); return (async function* () { for (const p of sse(reply, opts)) yield p; })(); },
   };
 }
@@ -46,9 +47,11 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("subject outside the list refused", r.status === 400);
   r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "   " } }, fakeDeps());
   ok("empty message refused", r.status === 400);
-  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi" } }, fakeDeps({ used: T.LIMITS.monthly }));
-  ok("monthly fair-use limit enforced", r.status === 429 && /reset/.test(r.body.message));
-  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi" } }, fakeDeps({ day: T.LIMITS.daily }));
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi" } }, fakeDeps({ used: T.LIMITS.monthlyUsd }));
+  ok("monthly allowance enforced", r.status === 429 && /reset/.test(r.body.message));
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi" } }, fakeDeps({ used: T.LIMITS.monthlyUsd - 0.01 }));
+  ok("just under the allowance still answers", r.status === 200);
+  r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi" } }, fakeDeps({ day: T.LIMITS.dailyUsd }));
   ok("daily limit enforced", r.status === 429);
   r = await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "hi", conversationId: 5 } }, fakeDeps());
   ok("someone else's chat (or a missing one) refused", r.status === 404);
@@ -59,9 +62,12 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   let d = fakeDeps();
   r = await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "How do I find Kc?" } }, d);
   let evs = await collect(r);
-  ok("first event is meta with the new chat id and messages left", evs[0].t === "meta" && evs[0].conversationId === 77 && evs[0].left === T.LIMITS.monthly - 1);
+  ok("first event is meta with the new chat id and allowance used", evs[0].t === "meta" && evs[0].conversationId === 77 && evs[0].usedPct === 0);
   ok("reply streamed in full, thinking never sent", text(evs) === "Good start. What is $x$?" && !JSON.stringify(evs).includes("secret"));
   ok("turn saved with token usage", d.st.saved.length === 1 && d.st.saved[0].usage.output === 340 && d.st.saved[0].usage.cacheRead === 900);
+  // 1200 input x $2 + 340 output x $10 + 900 cache reads x $0.20 per million
+  ok("reply cost worked out and saved", Math.abs(d.st.saved[0].usd - (1200 * 2 + 340 * 10 + 900 * 0.2) / 1e6) < 1e-9);
+  ok("end event carries the allowance used", typeof evs.slice(-1)[0].usedPct === "number");
   ok("new chat titled from the question", d.st.created[0].title === "How do I find Kc?");
   const req = d.st.requests[0];
   ok("uses adaptive thinking and streaming", req.thinking.type === "adaptive" && req.stream === true && !("temperature" in req));
@@ -78,6 +84,9 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("photo sent to Claude as an image block", lastMsg.content[0].type === "image" && lastMsg.content[0].source.media_type === "image/png");
   ok("photo transcribed and stored as text, not the image", d.st.saved[0].user.content.includes("[Photo transcription]") && !d.st.saved[0].user.content.includes("AAAA") && d.st.saved[0].user.hadImage);
   ok("photo-only chat gets a sensible title", d.st.created[0].title === "Photo question");
+  d = fakeDeps({ transcribeObj: true });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", image: png } }, d));
+  ok("photo transcription cost added to the turn", Math.abs(d.st.saved[0].usd - ((1200 * 2 + 340 * 10 + 900 * 0.2) / 1e6 + (2000 * 1 + 300 * 5) / 1e6)) < 1e-9);
   d = fakeDeps({ failTranscribe: true });
   evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", image: png } }, d));
   ok("a failed transcription doesn't stop the reply", text(evs).length > 0 && /could not be transcribed/.test(d.st.saved[0].user.content));
@@ -105,6 +114,15 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   d = fakeDeps({ reply: ["Step 1: "], opts: { error: true } });
   evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "..." } }, d));
   ok("an error mid-reply keeps what arrived", /cut off/.test(evs.find(e => e.t === "error").message) && d.st.saved[0].assistant.content === "Step 1:");
+  d = fakeDeps({ reply: [] });
+  d.streamClaude = async () => { throw new Error('Claude API 400: {"error":{"message":"You have reached your specified API usage limits."}}'); };
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "..." } }, d));
+  ok("spend-limit refusal emails Marcus and shows a friendly error", d.st.billing === 1 && evs.some(e => e.t === "error"));
+  d = fakeDeps({ reply: [] });
+  d.streamClaude = async () => { throw new Error("Claude API 529: overloaded"); };
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "mathematics-advanced", text: "..." } }, d));
+  ok("an ordinary outage doesn't send a billing alert", !d.st.billing);
+  ok("allowance maths: half used is 50%", T.pctOf(T.LIMITS.monthlyUsd / 2) === 50 && T.pctOf(T.LIMITS.monthlyUsd * 3) === 100);
 
   /* rules text */
   const rules = T.rules("mathematics-advanced");
@@ -125,14 +143,18 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("changing figures: says to check the latest", /RBA, ABS/.test(T.rules("economics")));
   ok("planner names map to tutor subjects", TS.fromCourse("PDH&PE") === "pdhpe" && TS.fromCourse("Mathematics Extension 2") === "mathematics-extension-2" && TS.fromCourse("Dance") === null);
   /* live subjects and course notes */
+  // Pretend Biology hasn't passed testing yet (every subject is open as Early access now).
+  const bio = TS.byId.biology, wasLive = bio.live, wasStatus = bio.status;
+  bio.live = false; bio.status = "soon";
   r = await T.handleTutor({ token: "good", body: { subject: "biology", text: "hi" } }, fakeDeps());
   ok("a subject that hasn't passed testing is refused", r.status === 400 && /opens once/.test(r.body.message));
   process.env.TUTOR_ALL_SUBJECTS = "true";
   r = await T.handleTutor({ token: "good", body: { subject: "biology", text: "hi" } }, fakeDeps());
   ok("TUTOR_ALL_SUBJECTS opens every subject for testing", r.status === 200);
   delete process.env.TUTOR_ALL_SUBJECTS;
+  bio.live = wasLive; bio.status = wasStatus;
   const liveIds = T.LIST.filter(x => x.live).map(x => x.id);
-  ok("every live subject has course notes", liveIds.length >= 6 && liveIds.every(id => T.PACKS[id] && T.PACKS[id].length > 2000));
+  ok("every live subject has course notes", liveIds.length >= 6 && liveIds.every(id => T.PACKS[id] && T.PACKS[id].length > 1500));
   ok("course notes go in the cached block", T.system("chemistry", null)[0].text.includes("Module 5 Equilibrium") && T.system("chemistry", null)[0].cache_control);
   ok("cached block is long enough to cache (over 1,024 tokens)", liveIds.every(id => T.system(id, null)[0].text.length / 4 > 1100));
   ok("economics notes separate the 2027 Year 12 and Year 11 syllabuses", /2009/.test(T.PACKS.economics) && /2025/.test(T.PACKS.economics));

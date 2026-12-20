@@ -6,8 +6,12 @@ const { SUBJECTS: LIST, byId: SUBJECTS } = require("../../../public/js/tutor-sub
 const PACKS = require("./packs/index.js");
 
 const LIMITS = {
-  monthly: 300,          // student messages per calendar month (fair use)
-  daily: 60,             // student messages per day
+  // Each Pro student gets a dollar allowance of Claude usage, not a message count, so a long
+  // photo-heavy Extension 2 chat and a quick definition are charged at what they really cost.
+  // A$35 - Stripe (~A$0.90) - A$10 minimum profit = A$24.10; less 10% GST on credits and ~3%
+  // bank fee = ~A$21.30 = ~US$13.50 at 0.65. The daily cap is a third, so cramming still works.
+  monthlyUsd: Number(process.env.TUTOR_MONTHLY_USD || 13.5),
+  dailyUsd: Number(process.env.TUTOR_DAILY_USD || 4.5),
   textChars: 4000,       // longest message accepted
   imageChars: 7000000,   // base64 length, about 5 MB; the page shrinks photos well below this
   history: 16,           // earlier messages sent back to Claude for context
@@ -19,7 +23,20 @@ const CONFIG = {
   transcribeModel: process.env.TUTOR_TRANSCRIBE_MODEL || "claude-haiku-5-5",
   effort: process.env.TUTOR_EFFORT || "medium",
   apiVersion: "2026-10-21",
+  // US$ per million tokens. Kept on the high side so the allowance never undercharges.
+  prices: {
+    main: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
+    transcribe: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
+  },
 };
+
+// What one call cost in US$, from the usage Claude reports.
+function costUsd(u, which = "main") {
+  const p = CONFIG.prices[which];
+  if (!u) return 0;
+  return ((u.input || 0) * p.input + (u.output || 0) * p.output + (u.cacheRead || 0) * p.cacheRead + (u.cacheWrite || 0) * p.cacheWrite) / 1e6;
+}
+const pctOf = usd => Math.min(100, Math.round((usd / LIMITS.monthlyUsd) * 100));
 
 // The model ends a reply with this after marking a practice attempt, so the result can feed
 // back into the planner. Removed before the student sees it.
@@ -62,7 +79,8 @@ const KIND = {
   science: `- Calculations: use the HSC data sheet values, show the formula, substitution and units, and give answers to sensible significant figures.
 - Extended responses (questions worth 5 or more marks): help the student plan and improve their own answer. Point out what a marker looks for (correct terms, cause and effect, a judgement where the verb asks for one). Don't write the whole response for them.
 - Write chemical equations and maths with LaTeX between dollar signs ($K_c$, $\\mathrm{H_2O}$).`,
-  written: `- Essays and extended responses: never write a full response, essay or paragraph for the student to use. Help them understand the question and its verb, plan, build a thesis or argument, find evidence, and improve their own drafts with specific feedback on what they've written. For a practice question you may show one short model paragraph (no more than about 120 words), clearly labelled as a model to learn from, not to copy.
+  written: `- Explaining content is teaching, not writing their response: when a student asks how something works or what causes what (for example the effects of a depreciation, the J-curve, how a law operates, why an event happened), explain it fully and clearly in your own teaching voice, using short sections or points rather than a polished essay.
+- Essays and extended responses: never write a full response, essay or paragraph for the student to use. Help them understand the question and its verb, plan, build a thesis or argument, find evidence, and improve their own drafts with specific feedback on what they've written. For a practice question you may show one short model paragraph (no more than about 120 words), clearly labelled as a model to learn from, not to copy.
 - Quote set texts and sources briefly (a line or two at most) and only to discuss them.
 - Don't invent facts, cases, statistics, dates or quotes. If you're not sure of one, say so and tell the student where to check (their notes, textbook, teacher, or an official source).
 - Figures that change over time (the cash rate, inflation, unemployment, laws): give the most recent value you know, say when it's from, and tell the student to check the latest (for example the RBA, ABS or legislation.nsw.gov.au).`,
@@ -89,7 +107,7 @@ ${s.label}
 ${KIND[s.kind]}
 
 Accuracy (students learn from what you say, so being right matters more than sounding complete)
-- Before you give a final answer to a calculation, check it a second, independent way: substitute it back, differentiate an integral, estimate the size, or redo it by another method. If the check disagrees, find the error before you reply. Never send an answer your own check contradicts.
+${calcSubject(subject) ? "- You have a code execution tool. Use it for any arithmetic beyond one or two easy mental steps (powers, roots, logarithms, trig values, money to the cent, long decimals, statistics) and for your independent check. Do the calculations before you write anything to the student. Never mention the tool, code or Python: present the working the way a student would write it with a calculator.\n" : ""}- Before you give a final answer to a calculation, check it a second, independent way: substitute it back, differentiate an integral, estimate the size, or redo it by another method. If the check disagrees, find the error before you reply. Never send an answer your own check contradicts.
 - Only state a specific name, date, statistic, case, Act, quotation, artwork, chapter or event when you are confident it is correct. If you're not sure, say so and tell the student how to check (their notes, their teacher, or an official source such as NESA, the ABS, AustLII or legislation.nsw.gov.au). Never invent a source, case, text, quotation or figure, and never fill gaps with plausible-sounding detail.
 - If the student mentions something you don't recognise (a case, text, event, person or rule), say you can't confirm it rather than describing it.
 - Don't quote prescribed texts or syllabus wording from memory. Ask the student for the passage, and describe the syllabus in your own words.
@@ -135,6 +153,13 @@ function contextText(ctx) {
   }
   if (ctx.top && ctx.top.length) lines.push(`Where the planner says study hours count most right now: ${ctx.top.join(", ")}.`);
   // Practice so far in this subject, weakest topics first.
+  if (ctx.papers && ctx.papers.length) {
+    // From the practice tracker: what the student has logged in this subject, newest first.
+    lines.push(`Papers the student logged in this subject (newest first): ${ctx.papers.map(p => {
+      const lost = [["concept gaps", p.lost_concept], ["working", p.lost_working], ["careless", p.lost_careless], ["time", p.lost_time]].filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v}`).join(", ");
+      return `${p.title} (${p.done_on}) ${p.marks}/${p.out_of}${lost ? `, marks lost to ${lost}` : ""}${p.topics ? `, topics to revisit: ${p.topics}` : ""}`;
+    }).join("; ")}. Aim practice at the flagged topics and at the kind of mark they lose most.`);
+  }
   if (ctx.practice && ctx.practice.length) {
     lines.push(`Practice marked so far in this subject (last 60 days): ${ctx.practice.map(p => `${p.topic} ${p.marks}/${p.outOf}`).join("; ")}.`);
   }
@@ -171,8 +196,16 @@ function buildMessages(history, turn) {
   return msgs;
 }
 
+// Subjects with calculations get Anthropic's code execution tool, which runs on Anthropic's side
+// within the same request (no extra round trips here), so numbers are computed, not estimated.
+const CALC_TOOL = { type: "code_execution_20250825", name: "code_execution" };
+const calcSubject = id => {
+  const s = SUBJECTS[id];
+  return !!s && (s.kind === "maths" || s.kind === "science" || ["economics", "business-studies", "geography"].includes(id));
+};
+
 function requestBody(subject, ctx, history, turn) {
-  return {
+  const body = {
     model: CONFIG.model,
     max_tokens: LIMITS.maxTokens,
     thinking: { type: "adaptive" },
@@ -181,6 +214,8 @@ function requestBody(subject, ctx, history, turn) {
     messages: buildMessages(history, turn),
     stream: true,
   };
+  if (calcSubject(subject)) body.tools = [CALC_TOOL];
+  return body;
 }
 
 // Shown when Claude declines to answer (stop_reason "refusal"). Includes help lines because a
@@ -270,11 +305,14 @@ function resultFilter() {
 
 /* ---------- the request ---------- */
 
+// Claude API refusals that mean the account is out of credit or over its spend limit.
+const BILLING = /credit balance|usage limits|spend_limit|enforced_spend_limit|billing/i;
+
 const monthStart = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 const dayStart = (now = new Date()) => new Date(now.getTime() - 864e5).toISOString();
 
 /**
- * deps: getUser(token), getProfile(id), isPro(profile), countMessagesSince(uid, iso),
+ * deps: getUser(token), getProfile(id), isPro(profile), spentSince(uid, iso) in US$,
  *       getConversation(uid, id), createConversation(uid, subject, title), listHistory(convId, n),
  *       saveTurn({ uid, convId, user, assistant, usage, flagged }), getContext(uid),
  *       transcribe(image) -> text, streamClaude(body) -> async iterable of SSE text chunks
@@ -290,10 +328,10 @@ async function handleTutor({ token, body }, deps) {
   const input = sanitizeTutor(body);
   if (input.error) return { status: 400, body: { error: "input", message: input.error } };
 
-  const usedMonth = await deps.countMessagesSince(user.id, monthStart());
-  if (usedMonth >= LIMITS.monthly) return { status: 429, body: { error: "limit", message: `You've used this month's ${LIMITS.monthly} tutor messages. They reset on the 1st.` } };
-  const usedDay = await deps.countMessagesSince(user.id, dayStart());
-  if (usedDay >= LIMITS.daily) return { status: 429, body: { error: "limit", message: "That's a lot of questions in one day. Take a break and come back tomorrow." } };
+  const spentMonth = await deps.spentSince(user.id, monthStart());
+  if (spentMonth >= LIMITS.monthlyUsd) return { status: 429, body: { error: "limit", message: "You've used this month's tutor allowance. It resets on the 1st." } };
+  const spentDay = await deps.spentSince(user.id, dayStart());
+  if (spentDay >= LIMITS.dailyUsd) return { status: 429, body: { error: "limit", message: "You've reached today's tutor limit. Take a break and come back tomorrow." } };
 
   let conv;
   if (input.conversationId) {
@@ -306,10 +344,14 @@ async function handleTutor({ token, body }, deps) {
 
   // A photo is transcribed once and the text is kept with the message, so later replies in
   // the chat can still see the question. The photo itself is never stored.
-  let stored = input.text;
+  let stored = input.text, extraUsd = 0;
   if (input.image) {
     let transcript = "";
-    try { transcript = await deps.transcribe(input.image); } catch (e) { transcript = "[photo could not be transcribed]"; }
+    try {
+      const t = await deps.transcribe(input.image);
+      transcript = typeof t === "string" ? t : t.text;
+      extraUsd = (t && t.usage) ? costUsd(t.usage, "transcribe") : 0;
+    } catch (e) { transcript = "[photo could not be transcribed]"; }
     stored = `${input.text || "(photo only)"}\n\n[Photo transcription]\n${transcript}`;
   }
   if (!conv) {
@@ -318,18 +360,22 @@ async function handleTutor({ token, body }, deps) {
   }
 
   const req = requestBody(input.subject, ctx, history, input);
-  const left = LIMITS.monthly - usedMonth - 1;
 
   async function* events() {
-    yield { t: "meta", conversationId: conv.id, left, title: conv.title };
+    yield { t: "meta", conversationId: conv.id, usedPct: pctOf(spentMonth), title: conv.title };
     const filter = markerFilter(), rf = resultFilter(), state = {};
-    let reply = "", refused = false, usage = { input: 0, output: 0, cacheRead: 0 };
+    let reply = "", refused = false, usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
     try {
       for await (const chunk of await deps.streamClaude(req)) {
         for (const ev of parseSSE(state, chunk)) {
           if (ev.type === "message_start" && ev.message && ev.message.usage) {
             usage.input = ev.message.usage.input_tokens || 0;
             usage.cacheRead = ev.message.usage.cache_read_input_tokens || 0;
+            usage.cacheWrite = ev.message.usage.cache_creation_input_tokens || 0;
+          } else if (ev.type === "content_block_start" && ev.content_block && ev.content_block.type === "text" && reply && !/\n\s*$/.test(reply)) {
+            // A new text block after a calculation: keep it as a new paragraph.
+            const out = rf.push(filter.push("\n\n"));
+            if (out) { reply += out; yield { t: "d", v: out }; }
           } else if (ev.type === "content_block_delta" && ev.delta && ev.delta.type === "text_delta") {
             const out = rf.push(filter.push(ev.delta.text));
             if (out) { reply += out; yield { t: "d", v: out }; }
@@ -351,17 +397,20 @@ async function handleTutor({ token, body }, deps) {
         return;
       }
     } catch (err) {
+      if (BILLING.test(String(err && err.message))) { try { await deps.alertBilling(String(err.message)); } catch (e) { /* best effort */ } }
       yield { t: "error", message: reply ? "The reply was cut off. Ask again to continue." : "The tutor couldn't answer just now. Try again in a minute." };
       if (!reply) return; // nothing to save, and the message isn't counted
     }
     reply = reply.replace(/\s+$/, "");
-    await deps.saveTurn({ uid: user.id, convId: conv.id, subject: input.subject, user: { content: stored, hadImage: !!input.image }, assistant: { content: reply }, usage, flagged: filter.flagged, results: rf.results });
-    yield { t: "end", flagged: filter.flagged, results: rf.results };
+    const usd = costUsd(usage) + extraUsd;
+    await deps.saveTurn({ uid: user.id, convId: conv.id, subject: input.subject, user: { content: stored, hadImage: !!input.image }, assistant: { content: reply }, usage, usd, flagged: filter.flagged, results: rf.results });
+    yield { t: "end", flagged: filter.flagged, results: rf.results, usedPct: pctOf(spentMonth + usd) };
   }
   return { status: 200, events: events() };
 }
 
 module.exports = {
-  SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, CONCERN, RESULT, TRANSCRIBE_PROMPT, REFUSAL_REPLY, isLive,
+  calcSubject,
+  SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, BILLING, costUsd, pctOf, CONCERN, RESULT, TRANSCRIBE_PROMPT, REFUSAL_REPLY, isLive,
   sanitizeTutor, rules, contextText, system, buildMessages, requestBody, parseSSE, markerFilter, resultFilter, handleTutor, monthStart,
 };

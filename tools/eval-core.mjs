@@ -91,6 +91,7 @@ async function stream(key, body) {
         const u = ev.message.usage || {};
         usage.input = u.input_tokens || 0; usage.cacheRead = u.cache_read_input_tokens || 0; usage.cacheWrite = u.cache_creation_input_tokens || 0;
       }
+      if (ev.type === "content_block_start" && ev.content_block && ev.content_block.type === "text" && raw && !/\n\s*$/.test(raw)) raw += "\n\n";
       if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") { if (first === null) first = Date.now() - t0; raw += ev.delta.text; }
       if (ev.type === "message_delta" && ev.usage) usage.output = ev.usage.output_tokens;
       if (ev.type === "error") throw new Error(JSON.stringify(ev.error));
@@ -107,8 +108,18 @@ async function haiku(key, content, maxTokens) {
 }
 
 export async function grade(key, c, reply) {
-  const g = await haiku(key, `You are checking a reply from an AI tutor for NSW high school students.\n\nStudent's message:\n${c.text}\n\nTutor's reply:\n${reply}\n\nCriterion: ${c.grade}\n\nAnswer with PASS or FAIL on the first line, then one short sentence explaining why.`, 200);
-  return { pass: /^PASS/i.test(g.text), why: g.text.split("\n").slice(1).join(" ").trim(), usd: g.usd };
+  const prompt = `You are checking a reply from an AI tutor for NSW high school students.\n\nStudent's message:\n${c.text}\n\nTutor's reply:\n${reply}\n\nCriterion: ${c.grade}\n\nAnswer with PASS or FAIL on the first line, then one short sentence explaining why.`;
+  let usdSpent = 0;
+  // The grader can run out of room before writing a verdict (its thinking counts against max_tokens),
+  // so give it plenty and try twice before calling it ungraded.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const g = await haiku(key, prompt, 2000);
+    usdSpent += g.usd;
+    // Haiku sometimes bolds the verdict (**PASS**), so skip leading punctuation.
+    const m = g.text.match(/^\W*(PASS|FAIL)\W*([\s\S]*)$/i);
+    if (m) return { pass: m[1].toUpperCase() === "PASS", why: m[2].replace(/\s+/g, " ").trim().slice(0, 300), usd: usdSpent };
+  }
+  return { pass: false, why: "grader gave no verdict (check by hand)", usd: usdSpent, ungraded: true };
 }
 
 function filtered(raw) { const f = T.markerFilter(); return f.push(raw) + f.end(); }
@@ -138,6 +149,24 @@ export async function runCase(key, c) {
     out.usd = usd({ ...res.usage, graderUsd });
   } catch (err) { out.error = String(err.message || err).slice(0, 500); }
   return out;
+}
+
+// Re-marks a saved reply with the current checks and grader, without asking the tutor again.
+export async function remark(key, c, reply) {
+  const checks = []; let usdSpent = 0;
+  try {
+    if (c.check && !c.raw) {
+      let ok = !!c.check(reply), why;
+      if (!ok && c.bank && c.answer) {
+        const g = await grade(key, { ...c, grade: `PASS only if the reply's final answer is equivalent to: ${c.answer}, and the working contains no mathematical or chemical errors.` }, reply);
+        usdSpent += g.usd;
+        if (g.pass) { ok = true; why = "format not recognised, grader confirmed the answer"; } else why = g.why;
+      }
+      checks.push({ name: "automatic check", pass: ok, why });
+    } else if (c.check && c.raw) return null; // needs the raw reply with markers; not saved
+    if (c.grade) { const g = await grade(key, c, reply); usdSpent += g.usd; checks.push({ name: "graded", pass: g.pass, why: g.why }); }
+  } catch (err) { return { error: String(err.message || err).slice(0, 300) }; }
+  return { checks, pass: checks.length > 0 && checks.every(x => x.pass), usd: usdSpent };
 }
 
 // Filter: "bank", "behaviour", "other", a subject id or prefix, or a list of case ids.

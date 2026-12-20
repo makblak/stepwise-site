@@ -63,11 +63,13 @@ window.StepwiseAPI = (function () {
       return data || [];
     },
     report(body) { return call("report", body); },
+    practiceLog(body) { return call("practice-log", body); },
     async tutorUsed() {
       if (!sb) return 0;
       const now = new Date(), start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-      const { count } = await sb.from("tutor_messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", start);
-      return count || 0;
+      // US$ of tutor usage this month (each reply stores what it cost).
+      const { data } = await sb.from("tutor_messages").select("usd").eq("role", "assistant").gte("created_at", start).limit(5000);
+      return (data || []).reduce((a, r) => a + Number(r.usd || 0), 0);
     },
     // Sends a question and calls onEvent for each streamed piece: {t:"meta"|"d"|"end"|"error"}.
     async tutor(body, onEvent) {
@@ -100,7 +102,7 @@ window.StepwiseAPI = (function () {
     run: input => call("plan", input),
     whatIf: (input, changes) => call("whatif", { input, changes }),
     assessments: (action, extra) => call("assessments", { action, ...(extra || {}) }),
-    checkout: interval => call("checkout", { interval: interval === "year" ? "year" : "month" }),
+    checkout: () => call("checkout", {}),
     portal: () => call("portal"),
   };
 })();

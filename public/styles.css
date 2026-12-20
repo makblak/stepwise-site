@@ -634,3 +634,63 @@ table.need td.go, table.prac td:last-child { text-align: right; vertical-align: 
 .tut-main > .thread { grid-row: 3; }
 .tut-main > .quick { grid-row: 4; }
 .tut-main > .composer { grid-row: 5; }
+
+/* Practice tracker */
+fieldset.lost { border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px 12px; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: 10px; min-width: 0; }
+fieldset.lost legend { font-size: 0.82rem; font-weight: 700; padding: 0 4px; }
+fieldset.lost input { width: 100%; }
+table.logsum td .up { color: var(--good); font-weight: 600; }
+table.logsum td .down { color: var(--warn); font-weight: 600; }
+details.loglist summary { cursor: pointer; font-weight: 600; margin: 6px 0 10px; }
+.sub-h { font-size: 1.05rem; margin-top: 10px; }
+@media (min-width: 641px) { table.logsum { min-width: 720px; } }
+/* Tracker form: two tidy rows, then the lost-marks split and topics across the full width */
+form#logForm { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+form#logForm fieldset.lost, form#logForm label.f.wide:has(#lgTopics) { grid-column: 1 / -1; }
+form#logForm fieldset.lost { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) { form#logForm { grid-template-columns: 1fr 1fr; } form#logForm .wide { grid-column: 1 / -1; } form#logForm fieldset.lost { grid-template-columns: 1fr 1fr; } }
+
+/* Results row above the school rankings */
+.tutor .ranks + .ranks { margin-top: 14px; border-top-width: 1px; }
+.tutor .ranks .rk { white-space: nowrap; }
+.tutor .ranks.res .rk { font-size: clamp(1.5rem, 1.1rem + 1.1vw, 2.05rem); }
+
+/* ---------- Formatting fixes (Dec 2026) ---------- */
+/* Tutor results: one numeral size for both rows, labels lined up at the top, room between columns. */
+ul.ranks li { align-content: start; }
+.tutor .ranks .rk, .tutor .ranks.res .rk { font-size: clamp(1.45rem, 1rem + 0.9vw, 1.8rem); }
+.tutor .ranks li { padding-right: 10px; }
+.tutor .ranks li + li { padding-left: 12px; }
+.tutor .ranks li span:last-child { font-size: 0.88rem; line-height: 1.3; }
+.tutor .subj span { display: block; }
+/* Phone numbers never split across lines. */
+a[href^="tel:"] { white-space: nowrap; }
+/* Form fields use normal weight, not the label's bold. */
+form.enq input, form.enq select, form.enq textarea { font-weight: 400; }
+form.enq textarea::placeholder, form.enq input::placeholder { font-weight: 400; }
+/* Rates on phones: one card per row, every price visible without sideways scrolling. */
+@media (max-width: 640px) {
+  .compare-wrap { overflow-x: visible; }
+  table.svc { min-width: 0; }
+  table.svc thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.svc, table.svc tbody { display: block; }
+  table.svc tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  table.svc th, table.svc td { border: 0 !important; padding: 0 !important; }
+  table.svc th[scope="row"] { grid-column: 1 / -1; }
+  table.svc td:not(.rate), table.svc td.rate[colspan] { grid-column: 1 / -1; }
+  table.svc td[data-l]::before { content: attr(data-l); display: block; font-family: var(--font); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; white-space: normal; }
+  table.svc tbody.group tr { border-top: 2px solid var(--rule); }
+}
+/* Planner subjects on phones: one card per subject instead of a table that scrolls sideways. */
+@media (max-width: 640px) {
+  table.subj:not(.crs) { min-width: 0; }
+  table.subj:not(.crs) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.subj:not(.crs), table.subj:not(.crs) tbody { display: block; }
+  table.subj:not(.crs) tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px 10px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+  table.subj:not(.crs) td { padding: 0 !important; min-width: 0 !important; }
+  table.subj:not(.crs) td:first-child { grid-column: 1 / 3; }
+  table.subj:not(.crs) td.rm { grid-column: 3; grid-row: 1; align-self: end; }
+  table.subj:not(.crs) td[data-l="Rank in school"], table.subj:not(.crs) td[data-l="School cohort"] { grid-column: 1 / -1; }
+  table.subj:not(.crs) td.n input { width: 100%; text-align: left; }
+  table.subj:not(.crs) td[data-l]::before { content: attr(data-l); display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+}

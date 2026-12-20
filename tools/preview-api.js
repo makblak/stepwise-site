@@ -31,7 +31,7 @@ window.STEPWISE_PREVIEW = true;
     { id: 2, course: "Mathematics Advanced", task_date: ago(35), title: "Trial-style test", mark: 85, class_avg: 71, rank: 6, cohort: 60 },
     { id: 3, course: "Chemistry", task_date: ago(9), title: "Module 5 test", mark: 84, class_avg: 66, rank: 3, cohort: 40 },
   ];
-  let nextChat = 3, tutorUsed = 14;
+  let nextChat = 3, tutorUsed = 1.9;
   const practice = [
     { subject: "mathematics-extension-1", topic: "Integration by substitution", marks: 4, out_of: 9 },
     { subject: "mathematics-extension-1", topic: "Inverse trigonometric functions", marks: 5, out_of: 6 },
@@ -86,6 +86,16 @@ window.STEPWISE_PREVIEW = true;
     // Tutor: canned replies, so the page can be tried without an API key.
     async tutorChats() { return mode === "pro" ? chats.slice() : []; },
     async tutorMessages(id) { return (chatMsgs[id] || []).slice(); },
+    async practiceLog(body) {
+      this._log = this._log || [
+        { id: 3, subject: "chemistry", kind: "trial", title: "Barker 2024 Trial", done_on: "2026-12-12", marks: 81, out_of: 100, minutes: 180, lost_concept: 8, lost_working: 6, lost_careless: 3, lost_time: 2, topics: "buffers, Ksp" },
+        { id: 2, subject: "chemistry", kind: "hsc", title: "2023 HSC", done_on: "2026-12-05", marks: 74, out_of: 100, minutes: 175, lost_concept: 12, lost_working: 8, lost_careless: 4, lost_time: 2, topics: "titration curves, buffers" },
+        { id: 1, subject: "mathematics-extension-1", kind: "topic", title: "Calculus topic test", done_on: "2026-12-01", marks: 38, out_of: 50, minutes: 60, lost_concept: 4, lost_working: 5, lost_careless: 3, lost_time: null, topics: "related rates" },
+      ];
+      if (body.action === "add") this._log.unshift({ id: Date.now(), ...body.row });
+      if (body.action === "delete") this._log = this._log.filter(r => r.id !== body.id);
+      return { status: 200, body: { rows: this._log.slice() } };
+    },
     async report(body) { return { status: body && body.excerpt ? 200 : 400, body: { ok: true } }; },
     async tutorUsed() { return mode === "pro" ? tutorUsed : 0; },
     async practice() {
@@ -96,8 +106,8 @@ window.STEPWISE_PREVIEW = true;
       if (mode !== "pro") return { status: 402, data: { message: "Stepwise Tutor is part of Pro." } };
       let c = chats.find(x => x.id === body.conversationId);
       if (!c) { c = { id: nextChat++, subject: body.subject, title: (body.text || "Photo question").slice(0, 60), updated_at: new Date().toISOString() }; chats.unshift(c); chatMsgs[c.id] = []; }
-      tutorUsed++;
-      onEvent({ t: "meta", conversationId: c.id, left: 300 - tutorUsed, title: c.title });
+      tutorUsed += 0.02;
+      onEvent({ t: "meta", conversationId: c.id, usedPct: Math.round(tutorUsed / 13.5 * 100), title: c.title });
       const full = /full|solution/i.test(body.text || "");
       const isPractice = /practice question/i.test(body.text || "");
       const isCheck = /check|my answer|I got/i.test(body.text || "");

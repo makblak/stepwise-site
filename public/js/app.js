@@ -37,14 +37,14 @@
     const i = uid++;
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><select id="c-${i}" aria-label="Subject">${options(d.course)}</select></td>
-      <td class="n"><input id="r-${i}" type="number" inputmode="decimal" min="0" max="100" step="0.5" placeholder="%" aria-label="Latest mark percent" value="${val(d.raw)}"></td>
-      <td class="n"><input id="a-${i}" type="number" inputmode="decimal" min="0" max="100" step="0.5" placeholder="%" aria-label="Class average for that task, percent" value="${val(d.avg)}"></td>
-      <td><div class="rank"><input id="k-${i}" type="number" inputmode="numeric" min="1" placeholder="–" aria-label="Rank" value="${val(d.rank)}"> of <input id="n-${i}" type="number" inputmode="numeric" min="1" placeholder="–" aria-label="Students in the course at your school" value="${val(d.cohort)}"></div></td>
-      <td><select id="s-${i}" aria-label="How strong your school's cohort is in this subject">
+      <td data-l="Subject"><select id="c-${i}" aria-label="Subject">${options(d.course)}</select></td>
+      <td class="n" data-l="Latest mark %"><input id="r-${i}" type="number" inputmode="decimal" min="0" max="100" step="0.5" placeholder="%" aria-label="Latest mark percent" value="${val(d.raw)}"></td>
+      <td class="n" data-l="Class average %"><input id="a-${i}" type="number" inputmode="decimal" min="0" max="100" step="0.5" placeholder="%" aria-label="Class average for that task, percent" value="${val(d.avg)}"></td>
+      <td data-l="Rank in school"><div class="rank"><input id="k-${i}" type="number" inputmode="numeric" min="1" placeholder="–" aria-label="Rank" value="${val(d.rank)}"> of <input id="n-${i}" type="number" inputmode="numeric" min="1" placeholder="–" aria-label="Students in the course at your school" value="${val(d.cohort)}"></div></td>
+      <td data-l="School cohort"><select id="s-${i}" aria-label="How strong your school's cohort is in this subject">
         <option value="unsure">Not sure</option><option value="strong">Strong</option><option value="above">Above average</option>
         <option value="average">Average</option><option value="below">Below average</option></select></td>
-      <td><button type="button" class="x" aria-label="Remove subject">×</button></td>`;
+      <td class="rm"><button type="button" class="x" aria-label="Remove subject">×</button></td>`;
     tr.querySelector(`#s-${i}`).value = d.strength || "unsure";
     tr.querySelector(".x").addEventListener("click", () => { tr.remove(); stale(); });
     tr.addEventListener("input", stale);

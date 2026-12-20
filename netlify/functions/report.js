@@ -26,7 +26,7 @@ exports.handler = async event => {
       await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: "ATAR Actuary <noreply@stepwisetutoring.au>", to: [to], subject: `Answer reported: ${byId[subject].label}`,
+        body: JSON.stringify({ from: process.env.ALERT_FROM || "ATAR Actuary <onboarding@resend.dev>", to: [to], subject: `Answer reported: ${byId[subject].label}`,
           text: `A student reported an Ask the Actuary answer in ${byId[subject].label}${conv ? ` (conversation ${conv})` : ""}.\n\nNote: ${clip(body.note, 500) || "(none)"}\n\nStart of the answer:\n${excerpt.slice(0, 600)}\n\nSee table tutor_reports in Supabase.` }),
       }).catch(e => console.error("report email", e));
     }

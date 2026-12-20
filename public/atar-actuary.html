@@ -134,13 +134,36 @@
 
   <section class="block" id="pracSec" aria-labelledby="h-prac">
     <div class="wrap">
-      <h2 id="h-prac">Practice with the Actuary</h2>
-      <p class="intro">Ask the Actuary sets HSC-style questions on the topics your targets need, marks your answers like an HSC marker, and records every mark here. Your weakest topics go to the top, and the tutor aims your next session at them.</p>
+      <h2 id="h-prac">Practice tracker</h2>
+      <p class="intro">Log every past paper, trial, topic test and practice set. The tracker shows your trend in each subject, where your marks are going (concept gaps, working, careless slips or running out of time), and the topics you've flagged. Ask the Actuary reads it and aims your next session at those topics.</p>
       <div data-pro hidden>
-        <div class="scroll"><table class="bd prac" aria-label="Practice marks"><thead><tr><th>Subject</th><th class="n">Marks, last 60 days</th><th>Weakest topics</th><th></th></tr></thead><tbody id="pracRows"></tbody></table></div>
+        <form class="track-form" id="logForm" novalidate>
+          <label class="f">Subject<select id="lgSubj" required></select></label>
+          <label class="f">Type<select id="lgKind"><option value="hsc">Past HSC paper</option><option value="trial">Trial paper</option><option value="topic">Topic test</option><option value="set" selected>Practice set</option></select></label>
+          <label class="f wide">What was it<input id="lgTitle" type="text" maxlength="80" placeholder="e.g. 2023 HSC, or Barker 2024 Trial"></label>
+          <label class="f">Date<input id="lgDate" type="date" required></label>
+          <label class="f">Mark<input id="lgMarks" type="number" inputmode="decimal" min="0" step="0.5" required placeholder="e.g. 78"></label>
+          <label class="f">Out of<input id="lgOut" type="number" inputmode="decimal" min="1" step="0.5" required placeholder="e.g. 100"></label>
+          <label class="f">Minutes taken<input id="lgMin" type="number" inputmode="numeric" min="1" max="600" placeholder="optional"></label>
+          <fieldset class="lost wide"><legend>Where the lost marks went <span class="opt">optional</span></legend>
+            <label class="f">Concept gap<input id="lgC" type="number" inputmode="decimal" min="0" step="0.5"></label>
+            <label class="f">Working or method<input id="lgW" type="number" inputmode="decimal" min="0" step="0.5"></label>
+            <label class="f">Careless<input id="lgK" type="number" inputmode="decimal" min="0" step="0.5"></label>
+            <label class="f">Ran out of time<input id="lgT" type="number" inputmode="decimal" min="0" step="0.5"></label>
+          </fieldset>
+          <label class="f wide">Topics to revisit<input id="lgTopics" type="text" maxlength="200" placeholder="e.g. buffers, Ksp, titration curves"></label>
+          <button class="btn go" type="submit">Add to tracker</button>
+          <span class="msg" id="lgMsg" role="status"></span>
+        </form>
+        <div class="scroll"><table class="bd logsum" aria-label="Practice by subject"><thead><tr><th>Subject</th><th class="n">Average</th><th class="n">Trend</th><th>Where marks go</th><th>Topics to revisit</th><th></th></tr></thead><tbody id="logSum"></tbody></table></div>
+        <details class="loglist"><summary>Every paper you've logged</summary>
+          <div class="scroll"><table class="bd tasks" aria-label="Logged papers"><thead><tr><th>Date</th><th>Subject</th><th>Paper</th><th class="n">Mark</th><th>Topics</th><th></th></tr></thead><tbody id="logRows"></tbody></table></div>
+        </details>
+        <h3 class="sub-h">From Ask the Actuary</h3>
+        <div class="scroll"><table class="bd prac" aria-label="Practice marks from Ask the Actuary"><thead><tr><th>Subject</th><th class="n">Marks, last 60 days</th><th>Weakest topics</th><th></th></tr></thead><tbody id="pracRows"></tbody></table></div>
         <p class="intro small">Practice marks show where you're strong and weak. They don't change your forecast, which is built only from school marks and ranks.</p>
       </div>
-      <div class="unlock" data-free><span>Pro includes Ask the Actuary: an AI tutor for your subjects that sets and marks HSC-style practice aimed at the marks you need.</span><button class="btn go small" type="button" data-upgrade="month">Get Pro</button></div>
+      <div class="unlock" data-free><span>Pro includes the practice tracker and Ask the Actuary: an AI tutor for your subjects that sets and marks HSC-style practice aimed at the marks you need.</span><button class="btn go small" type="button" data-upgrade="month">Get Pro</button></div>
     </div>
   </section>
 
@@ -154,7 +177,7 @@
       </div>
       <p class="combined" id="combined" hidden></p>
       <p class="flags" id="flags" hidden></p>
-      <p class="cta-line"><span>Want help lifting these marks? Stepwise Tutoring teaches Maths and Chemistry, online or in person.</span><a class="btn go small" href="index.html#enquire">Enquire now</a></p>
+      <p class="cta-line"><span>Want help lifting these marks? Stepwise Tutoring teaches Maths, Chemistry and Economics, online or in person.</span><a class="btn go small" href="index.html#enquire">Enquire now</a></p>
     </div>
   </section>
 
@@ -254,12 +277,12 @@
       <div class="compare-wrap">
         <table class="compare">
           <thead>
-            <tr><th></th><th>Free<span class="price">$0</span></th><th class="pro">Pro<span class="price">$30 <small>a month</small></span><span class="alt">or $239 for a year</span></th></tr>
+            <tr><th></th><th>Free<span class="price">$0</span></th><th class="pro">Pro<span class="price">$35 <small>a month</small></span></th></tr>
           </thead>
           <tbody>
             <tr><td>Chance of reaching your goal, and your likely ATAR range</td><td>First run with no sign-in, then 3 runs a month</td><td class="pro yes">Unlimited</td></tr>
             <tr><td>Likely HSC and scaled mark in each subject, with a plain-English summary</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
-            <tr><td><a href="tutor.html">Ask the Actuary</a>: an AI tutor that knows your goal and target marks, sets and marks HSC-style practice, reads photos of your working and gives feedback on your drafts</td><td class="no">No</td><td class="pro yes">Up to 300 messages a month</td></tr>
+            <tr><td><a href="tutor.html">Ask the Actuary</a>: an AI tutor that knows your goal and target marks, sets and marks HSC-style practice, reads photos of your working and gives feedback on your drafts</td><td class="no">No</td><td class="pro yes">Monthly tutor allowance</td></tr>
             <tr><td>Chance of getting into the courses you want</td><td>Your first course</td><td class="pro yes">Up to five, with a check on their order</td></tr>
             <tr><td>The marks you need: HSC mark, school rank and task mark in each subject</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
             <tr><td>Share card of your result</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
@@ -267,14 +290,15 @@
             <tr><td>Weekly hour plan: how to split the hours you have</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
             <tr><td>Compare a change: drop, add, or lift a subject</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
             <tr><td>Assessment tracker, with your chance charted after every mark</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
+            <tr><td>Practice tracker: past papers, trials and topic tests, your trend, where lost marks go, and topics to revisit (the tutor uses it)</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
             <tr><td>One-page parent report</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
           </tbody>
           <tfoot>
-            <tr><td></td><td><button class="btn line small" type="button" data-start>Try it free</button></td><td class="pro"><div class="buy"><button class="btn go small" type="button" data-upgrade="month">$30 a month</button><button class="btn line small" type="button" data-upgrade="year">$239 a year</button></div></td></tr>
+            <tr><td></td><td><button class="btn line small" type="button" data-start>Try it free</button></td><td class="pro"><div class="buy"><button class="btn go small" type="button" data-upgrade="month">$35 a month</button></div></td></tr>
           </tfoot>
         </table>
       </div>
-      <p class="intro" id="priceNote">Pro is A$30 a month, or A$239 for 12 months. Monthly is charged when you subscribe and then every month; yearly is charged once a year. Both renew until you cancel. Cancel online any time from Manage, and you keep Pro until the end of the period you paid for. A parent or guardian should hold the subscription. See the <a href="terms.html#actuary">terms</a>.</p>
+      <p class="intro" id="priceNote">Pro is A$35 a month, charged when you subscribe and then every month until you cancel. Cancel online any time from Manage, and you keep Pro until the end of the period you paid for. A parent or guardian should hold the subscription. See the <a href="terms.html#actuary">terms</a>.</p>
       <p class="intro small" id="proClosed" hidden>Pro opens soon. The free planner works now.</p>
       <div class="strat" id="strategist">
         <div>
@@ -349,6 +373,7 @@
 <script src="js/pro-ui.js"></script>
 <script src="js/goals-ui.js"></script>
 <script src="js/practice-ui.js"></script>
+<script src="js/tracker-ui.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

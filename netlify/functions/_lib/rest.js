@@ -1,7 +1,8 @@
 // A small Supabase client that talks to Supabase's REST and Auth APIs with fetch.
-// Used by the .mjs functions (tutor, eval-run), because Netlify doesn't package
-// @supabase/supabase-js for them. It covers only what those functions need:
-//   from(t).select(cols, { count: "exact", head: true }).eq().gte().order().limit()
+// Used by every server function: Netlify doesn't package @supabase/supabase-js for the .mjs
+// functions, and old supabase-js versions send Supabase's newer secret keys in the Authorization
+// header, which Supabase rejects. It covers only what the functions need:
+//   from(t).select(cols, { count: "exact", head: true }).eq().gte().lt().order().limit(), delete()
 //   .maybeSingle() / .single(), insert(rows).select(cols).single(), update(obj).eq(),
 //   and auth.getUser(token).
 // Every call resolves to { data, error, count } like supabase-js; it never throws.
@@ -26,6 +27,8 @@ class Query {
   }
   eq(col, v) { this.params.push([col, `eq.${v}`]); return this; }
   gte(col, v) { this.params.push([col, `gte.${v}`]); return this; }
+  lt(col, v) { this.params.push([col, `lt.${v}`]); return this; }
+  delete() { this.method = "DELETE"; return this; }
   order(col, opts) { this.params.push(["order", `${col}.${opts && opts.ascending === false ? "desc" : "asc"}`]); return this; }
   limit(n) { this.params.push(["limit", String(n)]); return this; }
   single() { this.one = "single"; return this; }
@@ -72,7 +75,9 @@ class Query {
 function createClient(url, key, opts) {
   const c = {
     url: String(url || "").replace(/\/$/, ""),
-    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    // Legacy service_role keys are JWTs and also go in Authorization. Supabase's newer secret keys
+    // (sb_secret_...) are not JWTs and belong only in the apikey header.
+    headers: /^[\w-]+\.[\w-]+\.[\w-]+$/.test(String(key)) ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key },
     fetch: (opts && opts.fetch) || ((...a) => fetch(...a)),
   };
   return {

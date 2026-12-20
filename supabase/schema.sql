@@ -143,8 +143,11 @@ create table if not exists public.tutor_messages (
   input_tokens integer,
   output_tokens integer,
   cache_read_tokens integer,
+  usd numeric,
   created_at timestamptz not null default now()
 );
+-- Added after launch planning: what each reply cost, for the per-student allowance.
+alter table public.tutor_messages add column if not exists usd numeric;
 create index if not exists tutor_msg_conv on public.tutor_messages (conversation_id, id);
 create index if not exists tutor_msg_user_time on public.tutor_messages (user_id, role, created_at);
 
@@ -197,3 +200,39 @@ alter table public.tutor_reports enable row level security;
 revoke all on public.tutor_reports from anon, authenticated;
 grant all on public.tutor_reports to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- Practice tracker (Dec 2026): past papers, trials, topic tests, practice sets
+create table if not exists public.practice_log (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  subject text not null check (char_length(subject) <= 40),
+  kind text not null default 'set' check (kind in ('hsc', 'trial', 'topic', 'set')),
+  title text not null check (char_length(title) <= 80),
+  done_on date not null,
+  marks numeric not null check (marks >= 0),
+  out_of numeric not null check (out_of > 0 and out_of <= 200 and marks <= out_of),
+  minutes integer check (minutes between 1 and 600),
+  lost_concept numeric check (lost_concept >= 0),
+  lost_working numeric check (lost_working >= 0),
+  lost_careless numeric check (lost_careless >= 0),
+  lost_time numeric check (lost_time >= 0),
+  topics text check (char_length(topics) <= 200),
+  created_at timestamptz not null default now()
+);
+create index if not exists practice_log_user on public.practice_log (user_id, done_on desc);
+alter table public.practice_log enable row level security;
+drop policy if exists "read own practice log" on public.practice_log;
+create policy "read own practice log" on public.practice_log for select using (auth.uid() = user_id);
+grant select on public.practice_log to authenticated;
+grant all on public.practice_log to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- Small key-value store for the daily check (e.g. the last Claude spend limit Marcus was told to set).
+-- Server only: no policies, so students can't read it.
+create table if not exists public.ops_state (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.ops_state enable row level security;
+grant all on public.ops_state to service_role;

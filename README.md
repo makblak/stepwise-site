@@ -12,9 +12,9 @@
 
 ## Plans
 
-| | Free | Pro ($30 a month or $239 a year) |
+| | Free | Pro ($35 a month) |
 | --- | --- | --- |
-| Ask the Actuary (AI tutor, 25 most popular HSC courses) | No | Up to 300 messages a month, 60 a day |
+| Ask the Actuary (AI tutor, 25 most popular HSC courses) | No | Monthly dollar allowance per student (LIMITS.monthlyUsd, default US$13.50), daily cap a third of that |
 | Runs | 3 per calendar month | Unlimited |
 | Chance, range, subject breakdown, summary | Yes | Yes |
 | Share card (image of the result) | Yes | Yes |
@@ -45,7 +45,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 5. Keep the **service_role** key for step 3. Never put it in any file or chat.
 
 ### 2. Stripe (test mode first)
-1. Product catalogue: add "ATAR Actuary Pro" with **two** recurring prices: A$30 monthly and A$239 yearly. Copy both **Price IDs** (`price_...`).
+1. Product catalogue: add "ATAR Actuary Pro" with one recurring price: A$35 monthly. Copy its **Price ID** (`price_...`).
 2. Settings, Billing, Customer portal: turn on cancelling subscriptions and updating payment methods. Optionally allow switching between the two prices.
 3. Copy the test **secret key** (`sk_test_...`) for step 3.
 
@@ -60,7 +60,6 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role key |
 | `STRIPE_SECRET_KEY` | `sk_test_...` |
 | `STRIPE_PRICE_ID` | monthly `price_...` |
-| `STRIPE_PRICE_ID_YEARLY` | yearly `price_...` |
 | `STRIPE_WEBHOOK_SECRET` | from step 4 |
 | `SITE_URL` | e.g. `https://stepwisetutoring.au` |
 | `PRO_OPEN` | leave unset until you open Pro, then `true` |
@@ -73,7 +72,7 @@ Pro sales are **off** until you switch them on, so you can launch the free plann
 
 ### 4. Test before going live
 - Sign up with your email, run three plans, check the fourth is blocked.
-- Turn Pro on (above). Get Pro with Stripe's test card `4242 4242 4242 4242` (any future date, any CVC), once monthly and once yearly on two test accounts. Check each account switches to Pro.
+- Turn Pro on (above). Get Pro with Stripe's test card `4242 4242 4242 4242` (any future date, any CVC), on a test account. Check it switches to Pro.
 - As Pro: change the study hours and rerun; compare dropping a subject; log two tasks and press "Use my latest results"; open the parent report and save it as a PDF; make a share card on your phone.
 - Cancel in Manage subscription and check it returns to Free at period end.
 - Then switch Stripe to live mode: new live Price IDs, live secret key, live webhook secret.

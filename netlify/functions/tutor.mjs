@@ -35,11 +35,12 @@ const deps = {
     const { data } = await db().from("profiles").select("plan, current_period_end").eq("id", id).maybeSingle();
     return data;
   },
-  async countMessagesSince(uid, iso) {
-    const { count, error } = await db().from("tutor_messages").select("id", { count: "exact", head: true })
-      .eq("user_id", uid).eq("role", "user").gte("created_at", iso);
+  // US$ of Claude usage this student has used since a time (stored on each reply).
+  async spentSince(uid, iso) {
+    const { data, error } = await db().from("tutor_messages").select("usd")
+      .eq("user_id", uid).eq("role", "assistant").gte("created_at", iso).limit(5000);
     if (error) throw error;
-    return count || 0;
+    return (data || []).reduce((a, r) => a + Number(r.usd || 0), 0);
   },
   async getConversation(uid, id) {
     const { data } = await db().from("tutor_conversations").select("id, subject, title").eq("id", id).eq("user_id", uid).maybeSingle();
@@ -58,10 +59,11 @@ const deps = {
   // What the planner knows: latest result, target marks, recent tasks and practice in this subject.
   async getContext(uid, subject) {
     const since = new Date(Date.now() - 60 * 864e5).toISOString();
-    const [{ data: h }, { data: tasks }, { data: practice }] = await Promise.all([
+    const [{ data: h }, { data: tasks }, { data: practice }, { data: papers }] = await Promise.all([
       db().from("plan_history").select("goal, p, median, inputs").eq("user_id", uid).order("created_at", { ascending: false }).limit(1),
       db().from("assessments").select("course, title, task_date, mark, class_avg").eq("user_id", uid).order("task_date", { ascending: false }).limit(6),
       db().from("practice_results").select("topic, marks, out_of").eq("user_id", uid).eq("subject", subject).gte("created_at", since).limit(500),
+      db().from("practice_log").select("title, done_on, marks, out_of, lost_concept, lost_working, lost_careless, lost_time, topics").eq("user_id", uid).eq("subject", subject).order("done_on", { ascending: false }).limit(5),
     ]);
     const last = h && h[0];
     // Practice totals by topic, weakest first.
@@ -71,7 +73,7 @@ const deps = {
       t.marks += Number(r.marks); t.outOf += Number(r.out_of);
     }
     const prac = Object.values(byTopic).sort((a, b) => a.marks / a.outOf - b.marks / b.outOf).slice(0, 8);
-    if (!last && !(tasks && tasks.length) && !prac.length) return null;
+    if (!last && !(tasks && tasks.length) && !prac.length && !(papers && papers.length)) return null;
     let targets = null, top = [];
     if (last && last.inputs && last.inputs.subjects) {
       try {
@@ -86,14 +88,14 @@ const deps = {
       yearLevel: last && last.inputs && last.inputs.yearLevel, goal: last && Number(last.goal),
       p: last ? Number(last.p) : undefined, median: last && Number(last.median),
       subjects: last && last.inputs && (last.inputs.subjects || []).map(s => s.course), tasks: tasks || [],
-      targets, top, practice: prac,
+      targets, top, practice: prac, papers: papers || [],
     };
   },
-  async saveTurn({ uid, convId, subject, user, assistant, usage, flagged, results }) {
+  async saveTurn({ uid, convId, subject, user, assistant, usage, usd, flagged, results }) {
     const { error } = await db().from("tutor_messages").insert([
       { conversation_id: convId, user_id: uid, role: "user", content: user.content, had_image: user.hadImage },
       { conversation_id: convId, user_id: uid, role: "assistant", content: assistant.content, flagged,
-        input_tokens: usage.input, output_tokens: usage.output, cache_read_tokens: usage.cacheRead },
+        input_tokens: usage.input, output_tokens: usage.output, cache_read_tokens: usage.cacheRead, usd: Number((usd || 0).toFixed(6)) },
     ]);
     if (error) throw error;
     if (results && results.length) {
@@ -109,8 +111,13 @@ const deps = {
       messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", ...image } }, { type: "text", text: core.TRANSCRIBE_PROMPT }] }],
     });
     const j = await r.json();
-    return (j.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+    const u = j.usage || {};
+    return {
+      text: (j.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim(),
+      usage: { input: u.input_tokens || 0, output: u.output_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0 },
+    };
   },
+  alertBilling,
   async streamClaude(body) {
     const r = await post(body);
     const decoder = new TextDecoder();
@@ -130,12 +137,38 @@ async function alertConcern(convId) {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "ATAR Actuary <noreply@stepwisetutoring.au>", to: [to],
+        from: process.env.ALERT_FROM || "ATAR Actuary <onboarding@resend.dev>", to: [to],
         subject: "Ask the Actuary chat flagged for review",
         text: `An Ask the Actuary reply included safety information. Review conversation ${convId} in Supabase (table tutor_conversations, flagged = true) today.`,
       }),
     });
   } catch (e) { console.error("alert failed", e); }
+}
+
+// The Claude API refused a reply because the account is out of credit or over its spend
+// limit, so every student is blocked. Emails at most once an hour per function instance.
+let lastBillingAlert = 0;
+async function alertBilling(detail) {
+  // Recorded for the ops-status page (read by Marcus's watch), then emailed if email is set up.
+  try {
+    const value = { detail: String(detail).slice(0, 300) }, at = new Date().toISOString();
+    const r = await db().from("ops_state").update({ value, updated_at: at }).eq("key", "billing_error").select("key");
+    if (!r.data || !r.data.length) await db().from("ops_state").insert({ key: "billing_error", value, updated_at: at });
+  } catch (e) { console.error("billing_error record failed", e); }
+  const key = process.env.RESEND_API_KEY, to = process.env.ALERT_EMAIL;
+  if (!key || !to || Date.now() - lastBillingAlert < 3600e3) return;
+  lastBillingAlert = Date.now();
+  try {
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.ALERT_FROM || "ATAR Actuary <onboarding@resend.dev>", to: [to],
+        subject: "Action needed: Ask the Actuary is down (Claude credit or spend limit)",
+        text: `The Claude API refused a tutor reply, so students can't use Ask the Actuary right now.\n\nFix: open console.anthropic.com, then add credit or raise the monthly spend limit.\n\nWhat the API said: ${String(detail).slice(0, 400)}`,
+      }),
+    });
+  } catch (e) { console.error("billing alert failed", e); }
 }
 
 const jsonResponse = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
