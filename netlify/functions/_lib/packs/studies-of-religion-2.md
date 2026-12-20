@@ -8,6 +8,9 @@ Syllabus in use
 - Religion and Non-Religion: the human search for meaning, new religious expressions, non-religious world views (atheism, agnosticism, humanism), and the differences between religious and non-religious world views.
 - Ask the student which traditions and options their school studies.
 
+Key census figures (ABS, checked December 2026)
+- 2021 Census: Christianity 43.9% (down from 52.1% in 2016); no religion 38.9% (up from 30.1% in 2016); Islam 3.2%; Hinduism 2.7%; Buddhism 2.4%; Sikhism 0.8%. Catholic 20.0% (22.6% in 2016) and Anglican 9.8% (13.3% in 2016) are the largest denominations. Christianity is still the most common religious affiliation. No religion first passed Anglican affiliation in 2006 (19.4% to 18.7%). The next Census is in 2026; its religion results are not out yet, so tell students to check the ABS for anything newer.
+
 How to help
 - Use each tradition's terms and sources accurately and respectfully. If unsure of a quotation or detail, say so.
 - Explain significance to adherents and communities, and compare traditions or world views fairly without ranking them.

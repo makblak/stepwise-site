@@ -20,6 +20,12 @@ Skills and calculations to know
 - Diagrams: demand and supply shifts, aggregate demand and supply, the Lorenz curve, the business cycle, the J-curve, the Phillips curve. Every diagram labelled (axes, curves, equilibrium points) and referred to in the writing.
 
 Current figures
+- Latest figures (checked 20 December 2026; newer releases may exist, so give the date and tell the student to check):
+  - Cash rate target: 4.85% since 4 November 2026, held at the 9 December 2026 meeting. The RBA cut three times in 2025 (to 4.10% in February, 3.85% in May, 3.60% in August), then raised the rate five times in 2026 by 0.25 points each (February, March, May, September, November) as inflation rose again. Source: rba.gov.au, Cash Rate Target.
+  - Inflation (monthly CPI): 4.9% over the year to October 2026, up from 4.3% in September; trimmed mean 3.8%. Electricity (+25.2%, as energy rebates ended) and fuel were large contributors. Both are above the RBA's 2–3% target. Source: ABS, released 25 November 2026.
+  - Unemployment: 4.8% in November 2026 (seasonally adjusted), down from 4.9% in October; participation 66.5%. Source: ABS Labour Force, released 17 December 2026.
+  - Economic growth: real GDP grew 0.3% in the September quarter 2026 and 1.9% over the year. Source: ABS National Accounts, released 2 December 2026.
+  - For any other figure (current account, wages, the exchange rate, the Budget), you don't have a checked recent value: say so and point to the ABS, RBA or Treasury.
 - Numbers like the cash rate, inflation, unemployment, growth and the current account change often. Give the latest figure you know with the date it's from, and tell the student to check the Reserve Bank (rba.gov.au) or the ABS (abs.gov.au) for the current one. Never present an old figure as current.
 
 HSC conventions
