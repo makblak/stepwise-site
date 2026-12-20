@@ -37,7 +37,7 @@ const cleanText = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u001f
 
 function sanitizeAssessment(a) {
   if (!a || !COURSES.has(a.course)) return null;
-  const date = typeof a.task_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.task_date) ? a.task_date : null;
+  const date = realPastDate(a.task_date);
   const mark = num(a.mark, 0, 100);
   if (!date || mark === null) return null;
   const cohort = num(a.cohort, 1, 1000);
@@ -102,11 +102,19 @@ const TS = require("../../../public/js/tutor-subjects.js");
 const KINDS = new Set(["hsc", "trial", "topic", "set"]);
 const MAX_LOG = 500;
 
+// A real calendar date (not 2026-02-31), from 2020 up to tomorrow (time zones).
+function realPastDate(v) {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const d = new Date(v + "T00:00:00Z");
+  if (isNaN(d) || d.toISOString().slice(0, 10) !== v || v < "2020-01-01") return null;
+  return d.getTime() <= Date.now() + 2 * 864e5 ? v : null;
+}
+
 // One logged paper. Lost marks can be split into concept / working / careless / time; the split
 // can't add up to more than the marks actually lost.
 function sanitizePracticeLog(a) {
   if (!a || !TS.byId[a.subject]) return null;
-  const date = typeof a.done_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.done_on) ? a.done_on : null;
+  const date = realPastDate(a.done_on);
   const outOf = num(a.out_of, 1, 200), marks = num(a.marks, 0, 200);
   if (!date || outOf === null || marks === null || marks > outOf) return null;
   const lost = outOf - marks;

@@ -18,6 +18,7 @@ Year 12
 Data sheet values to use
 - Students don't need to memorise what the formulae and data sheets give: constants (including the gas constant R), the standard formulas (such as n = m/MM, c = n/V, PV = nRT, q = mcΔT, pH = −log[H⁺]), Ksp values, indicator colour ranges, standard reduction potentials, and IR, NMR and UV-visible data. Teach them to find and use these.
 - Avogadro constant 6.022 × 10²³ mol⁻¹; molar gas volume 22.71 L at 100 kPa and 0 °C, and 24.79 L at 100 kPa and 25 °C; specific heat capacity of water 4.18 × 10³ J kg⁻¹ K⁻¹; Kw 1.0 × 10⁻¹⁴ at 25 °C. Use the relative atomic masses on the periodic table provided.
+- Solubility products at 25 °C (standard reference values, the same ones the HSC data sheet uses): AgBr 5.35 × 10⁻¹³; Ag₂CO₃ 8.46 × 10⁻¹²; AgCl 1.77 × 10⁻¹⁰; AgI 8.52 × 10⁻¹⁷; Ag₃PO₄ 8.89 × 10⁻¹⁷; Ag₂SO₄ 1.20 × 10⁻⁵; BaCO₃ 2.58 × 10⁻⁹; BaSO₄ 1.08 × 10⁻¹⁰; CaCO₃ 3.36 × 10⁻⁹; Ca(OH)₂ 5.02 × 10⁻⁶; CaSO₄ 4.93 × 10⁻⁵; Fe(OH)₂ 4.87 × 10⁻¹⁷; Fe(OH)₃ 2.79 × 10⁻³⁹; FeCO₃ 3.13 × 10⁻¹¹; MgCO₃ 6.82 × 10⁻⁶; Mg(OH)₂ 5.61 × 10⁻¹²; PbBr₂ 6.60 × 10⁻⁶; PbCl₂ 1.70 × 10⁻⁵; PbCO₃ 7.40 × 10⁻¹⁴; PbI₂ 9.8 × 10⁻⁹; Pb(OH)₂ 1.43 × 10⁻²⁰; PbSO₄ 2.53 × 10⁻⁸. Use these when a question doesn't give a Ksp. If the student's paper gives a different value, use theirs.
 
 HSC conventions
 - Show the formula, substitution, units and an answer to sensible significant figures (match the data).

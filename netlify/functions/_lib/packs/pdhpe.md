@@ -8,6 +8,10 @@ Year 12 focus areas
 Year 11 focus areas
 - Health for individuals and communities (meanings of health, the dynamic health continuum, measures of health status such as epidemiology, mortality, morbidity, incidence and prevalence, social justice principles, and the determinants of health); The body and mind in motion; a Collaborative investigation.
 
+What the first HSC exam (2026) asked about, beyond the topics above (so treat these as part of the course)
+- The ethics of using drugs to improve sporting performance (fairness, health, the spirit of sport, anti-doping rules).
+- Digital health for individuals in Australia, its opportunities and challenges (for example telehealth, My Health Record, e-prescriptions, the digital divide, privacy).
+
 The HSC exam (2023 syllabus)
 - 100 marks: Section I is objective-response questions (20 marks); Section II is short-answer questions (56 marks, 9 to 12 items, at least 3 worth 6 to 8 marks); Section III is two extended responses worth 12 marks each, one on each Year 12 focus area.
 

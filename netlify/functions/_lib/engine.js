@@ -7,7 +7,7 @@
  *     -> estimated position in the state course candidature (z-score + uncertainty)
  *     -> simulated percentile -> scaled mark per unit (UAC Table A3 percentiles)
  * Then per simulated outcome:
- *   draw one scaling year (2021 to 2025, recent years weighted more), and use that
+ *   draw one scaling year (2022 to 2026, recent years weighted more), and use that
  *   year's course percentiles AND that year's aggregate-to-ATAR mapping, so each
  *   outcome is internally consistent;
  *   best 2 units of English + best 8 remaining units -> aggregate /500 -> ATAR.
@@ -205,6 +205,7 @@
 
   function prepare(input) {
     const byName = Object.fromEntries(D.courses.map(c => [c.name, c]));
+    for (const [old, now] of Object.entries(D.aliases || {})) if (byName[now]) byName[old] = byName[now];
     const hasMx2 = input.subjects.some(s => byName[s.course] && byName[s.course].mx2);
     return input.subjects
       .filter(s => byName[s.course])
@@ -343,7 +344,7 @@
       top: m.top, // chance of a Band 6 (or E4): HSC mark of 90+ (45+ out of 50)
       statePct: Math.round(normCdf(sub.pos.mu) * 100),
       // How this course scales at your level compared with the average course,
-      // in scaled marks out of 100 (2025 data).
+      // in scaled marks out of 100 (latest year's data).
       vsAvg: Math.round(2 * (pctToSca(sub.course, normCdf(sub.pos.mu) * 100) - avgSca(normCdf(sub.pos.mu) * 100))),
       counts: base.countedShare[sub.key],
       basis: basis.length ? basis : ["none"],

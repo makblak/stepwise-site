@@ -11,6 +11,9 @@ Syllabus in use
 The HSC exam
 - 3 hours plus 5 minutes reading, 100 marks, with roughly equal weight on the four strands. Section I (20 marks) objective-response; Section II (50 marks) about six short-answer questions; Section III (15 marks) one structured extended response in two or three parts; Section IV (15 marks) one extended response (about 600 words).
 
+Date marking facts (Food Standards Code)
+- A use-by date is about safety: food must not be sold after it and shouldn't be eaten after it. A best-before date is about quality: food can be sold and eaten after it if it is undamaged and still fit to eat. Foods with a shelf life of two years or more don't need a date mark. Bread with a shelf life under seven days may show a "baked on" or "baked for" date instead of a best-before date.
+
 How to help
 - Use specific, named examples of products, companies, processes and legislation, and say when current details should be checked.
 - Explain the science behind processes (for example how heat treatment destroys micro-organisms or how emulsifiers work) clearly and correctly.

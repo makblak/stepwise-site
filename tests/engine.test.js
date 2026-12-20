@@ -14,6 +14,16 @@ const check = (label, got, want, tol) => {
 // 1. Aggregate -> ATAR reproduces UAC Table 3.2 points exactly.
 check("aggregate 400 -> ATAR (2025)", A.aggToAtar(400, 2025), 94.40, 0.001);
 check("aggregate 350 -> ATAR (2025)", A.aggToAtar(350, 2025), 86.45, 0.001);
+// 2026 (UAC preliminary report, Table A9): lowest aggregate for each ATAR.
+check("aggregate 370.3 -> ATAR 90.00 (2026)", A.aggToAtar(370.3, 2026), 90.0, 0.001);
+check("aggregate 403.7 -> ATAR 95.00 (2026)", A.aggToAtar(403.7, 2026), 95.0, 0.001);
+check("aggregate 447.4 -> ATAR 99.00 (2026)", A.aggToAtar(447.4, 2026), 99.0, 0.001);
+// Old course name still works: a saved PDH&PE subject runs as Health & Movement Science.
+{
+  const r = A.plan({ goal: 80, subjects: [{ course: "PDH&PE", raw: 75 }, { course: "English Advanced", raw: 80 }, { course: "Mathematics Advanced", raw: 80 }, { course: "Biology", raw: 75 }, { course: "Modern History", raw: 75 }, { course: "Legal Studies", raw: 75 }] });
+  const n = r.breakdown.length;
+  check("PDH&PE alias keeps all 6 subjects", n, 6, 0);
+}
 // Kellie: middle student, aggregate around 314, UAC ATAR 80.00.
 check("Kellie aggregate ~314 -> ATAR", A.aggToAtar(314, 2025), 80.0, 1.0);
 
@@ -23,8 +33,8 @@ const uacPct = { 40: [67, 65, 41, 52, 67, 40], 35: [37, 36, 4, 22, 33, 9] };
 function deterministic(mark) {
   const items = six.map((n, i) => {
     const c = byName[n];
-    const p = A.hscToPct(c, mark);
-    return { units: c.units, perUnit: A.pctToSca(c, p), english: !!c.english, key: i, p };
+    const p = A.hscToPct(c, mark, 2025);
+    return { units: c.units, perUnit: A.pctToSca(c, p, 2025), english: !!c.english, key: i, p };
   });
   const agg = A.aggregate(items).agg;
   return { items, atar: A.truncAtar(A.aggToAtar(agg, 2025)), agg };

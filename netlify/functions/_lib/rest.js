@@ -19,7 +19,16 @@ class Query {
     else this.returning = true;
     return this;
   }
-  insert(rows) { this.method = "POST"; this.body = rows; return this; }
+  insert(rows) {
+    this.method = "POST"; this.body = rows;
+    // Rows with different keys in one insert: PostgREST needs ?columns= listing them all
+    // (supabase-js adds this too), or it refuses with "All object keys must match".
+    if (Array.isArray(rows) && rows.length > 1) {
+      const keys = [...new Set(rows.flatMap(r => Object.keys(r || {})))];
+      this.params.push(["columns", keys.map(k => `"${k}"`).join(",")]);
+    }
+    return this;
+  }
   update(obj) {
     this.method = "PATCH";
     // supabase-js drops undefined values; JSON.stringify does the same.
@@ -41,6 +50,8 @@ class Query {
     const prefer = [];
     if (this.countMode) prefer.push(`count=${this.countMode}`);
     if (this.method !== "GET") prefer.push(this.returning ? "return=representation" : "return=minimal");
+    // With ?columns=, a key a row leaves out would be sent as null; use the column default instead.
+    if (this.params.some(([k]) => k === "columns")) prefer.push("missing=default");
     const headers = { ...this.c.headers, "Content-Type": "application/json" };
     if (prefer.length) headers.Prefer = prefer.join(",");
     try {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ATAR Actuary</title>
-<meta name="description" content="Set an ATAR goal, enter your subjects, marks and the courses you want, and see your chance of getting in, the marks you need, and where your study hours count most. Built on the last five years of UAC's NSW scaling data (2021 to 2025).">
+<meta name="description" content="Set an ATAR goal, enter your subjects, marks and the courses you want, and see your chance of getting in, the marks you need, and where your study hours count most. Built on the last five years of UAC's NSW scaling data (2022 to 2026).">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,6 +54,29 @@
       <svg id="dist" viewBox="0 0 720 230" role="img" aria-label="Spread of simulated ATARs"></svg>
       <figcaption>Each bar is the share of 6,000 simulated outcomes landing at that ATAR. Blue bars reach your goal.</figcaption>
     </figure>
+  </section>
+
+  <section class="aitutor wrap" aria-labelledby="h-ai">
+    <div class="ai-copy">
+      <p class="ai-kicker">Ask the Actuary · AI tutor in Pro</p>
+      <h2 id="h-ai">An AI tutor that knows the marks you need</h2>
+      <p>Most AI tutors start from a blank chat. This one starts from your plan: your goal, your marks and the subjects where an extra mark moves your ATAR most.</p>
+      <ul class="ai-points">
+        <li><b>Ask about anything in your course</b> in 25 HSC subjects, and get it explained step by step.</li>
+        <li><b>Send a photo of your working</b> and see the exact line where it went wrong.</li>
+        <li><b>Get HSC-style questions marked</b> out of the real marks, with the result saved to your plan.</li>
+      </ul>
+      <div class="runrow">
+        <a class="btn go" href="tutor.html">Try Ask the Actuary</a>
+        <button class="btn line" type="button" data-upgrade="month" data-free>Get Pro, A$35 a month</button>
+      </div>
+    </div>
+    <div class="ai-demo" aria-label="Example conversation">
+      <p class="ai-msg me">Mark my answer: 4 marks, find K<sub>c</sub> for the equilibrium in question 3.</p>
+      <p class="ai-msg bot"><b>3 out of 4.</b> Your ICE table and K<sub>c</sub> expression are right. You lost the last mark by using the starting concentration of HI instead of the equilibrium one. Redo that line and you'll have it.</p>
+      <p class="ai-msg bot ai-next">Chemistry is where your next marks count most, so here's a similar question worth 5 marks…</p>
+      <p class="ai-cap">Example. Replies are aimed at your own plan.</p>
+    </div>
   </section>
 
   <section class="block" aria-labelledby="h-subj">
@@ -277,12 +300,12 @@
       <div class="compare-wrap">
         <table class="compare">
           <thead>
-            <tr><th></th><th>Free<span class="price">$0</span></th><th class="pro">Pro<span class="price">$35 <small>a month</small></span></th></tr>
+            <tr><th></th><th>Free<span class="price">$0</span></th><th class="pro">Pro<span class="price">$35 <small>a month</small></span><span class="th-sub">Includes the AI tutor</span></th></tr>
           </thead>
           <tbody>
+            <tr class="star"><td><b><a href="tutor.html">Ask the Actuary</a>, your AI tutor</b>: knows your goal and target marks, explains anything in 25 HSC subjects, sets and marks HSC-style practice, reads photos of your working and gives feedback on your drafts</td><td class="no">No</td><td class="pro yes">Yes, with a monthly allowance</td></tr>
             <tr><td>Chance of reaching your goal, and your likely ATAR range</td><td>First run with no sign-in, then 3 runs a month</td><td class="pro yes">Unlimited</td></tr>
             <tr><td>Likely HSC and scaled mark in each subject, with a plain-English summary</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
-            <tr><td><a href="tutor.html">Ask the Actuary</a>: an AI tutor that knows your goal and target marks, sets and marks HSC-style practice, reads photos of your working and gives feedback on your drafts</td><td class="no">No</td><td class="pro yes">Monthly tutor allowance</td></tr>
             <tr><td>Chance of getting into the courses you want</td><td>Your first course</td><td class="pro yes">Up to five, with a check on their order</td></tr>
             <tr><td>The marks you need: HSC mark, school rank and task mark in each subject</td><td class="no">No</td><td class="pro yes">Yes</td></tr>
             <tr><td>Share card of your result</td><td class="yes">Yes</td><td class="pro yes">Yes</td></tr>
@@ -304,19 +327,24 @@
         <div>
           <span class="k">Strategist</span>
           <h3>Pro, plus a real tutor in your corner</h3>
-          <p>For families who want a person watching the whole HSC year. Your strategist reads your numbers after every assessment, turns them into decisions, and answers the questions the AI tutor can't settle. Strategists currently cover Maths, Chemistry and Economics.</p>
+          <p>For families who want a person watching the whole HSC year. Your strategist reads your numbers after every assessment, turns them into decisions, and answers the questions the AI tutor can't settle.</p>
+          <p><b>Currently only available for Maths, Chemistry and Economics.</b></p>
           <ul>
+            <li>A free first meeting to get to know each other and set up your plan, not counted in your check-ins.</li>
             <li>A 15-minute online check-in every fortnight. Parents are welcome to join.</li>
             <li>Your target marks, course chances and hour plan reviewed after every task you get back.</li>
-            <li>Up to 8 written questions a month in Maths, Chemistry or Economics, answered by your strategist within two school days, with a parent copied in.</li>
+            <li>Up to 8 written questions a month, answered by your strategist within two school days, with a parent copied in.</li>
             <li>Big calls made with you: dropping or adding a subject, where to put extra hours before trials, how to order your preferences.</li>
             <li>Pro included, with Ask the Actuary.</li>
           </ul>
         </div>
         <div class="strat-buy">
-          <span class="price mono">$100 <small>a month</small></span>
+          <span class="price mono">$135 <small>a month</small></span>
           <p>Five places for Term 1 2027, with the price locked for your first 12 months.</p>
-          <a class="btn go" href="index.html?topic=strategist#enquire">Apply for a place</a>
+          <button class="btn go" type="button" data-upgrade="strategist" data-strat-join>Join Strategist, $135 a month</button>
+          <p class="small" data-strat-on hidden><b>You're on Strategist.</b> Your check-ins and questions are set up by email.</p>
+          <p class="msg" id="stratMsg" role="status"></p>
+          <a class="small" href="index.html?topic=strategist#enquire" data-strat-join>Questions first? Ask us before you join.</a>
           <p class="muted small">Planning and written help, not weekly lessons. If a subject needs regular lessons, they're booked separately.</p>
         </div>
       </div>
@@ -328,10 +356,10 @@
     <div class="wrap prose">
       <h2 id="h-method">Where the numbers come from</h2>
       <p>Each subject's position in the state is estimated from your rank, your cohort's size and strength, and your latest mark (read against the class average when you give one). That position is turned into an HSC mark and a scaled mark using UAC's published course percentiles. Your ATAR then comes from your best 2 units of English plus your best 8 other units.</p>
-      <p>It's built on the last five years of scaling: UAC's final reports for the 2021, 2022, 2023, 2024 and 2025 HSC. Scaling shifts from year to year, so each of the 6,000 simulated outcomes uses one of those five years, with that year's course percentiles and that year's aggregate-to-ATAR conversion together. Recent years are drawn more often (2025 about a third of the time, 2021 about one time in twelve), because they say more about next year. Software Engineering and Enterprise Computing started in 2025, so they use 2025 only.</p>
+      <p>It's built on the last five years of scaling: UAC's reports for the 2022 to 2026 HSC. 2026 comes from UAC's preliminary report, released with the 2026 ATARs; it will be checked against the final report when UAC publishes it. Scaling shifts from year to year, so each of the 6,000 simulated outcomes uses one of those five years, with that year's course percentiles and that year's aggregate-to-ATAR conversion together. Recent years are drawn more often (2026 about a third of the time, 2022 about one time in twelve), because they say more about next year. Software Engineering and Enterprise Computing started in 2025, so they use 2025 and 2026. Health &amp; Movement Science replaced PDH&amp;PE in the 2026 HSC, so it uses 2026 only.</p>
       <p>Course chances compare your simulated ATAR, plus the bonus points you enter, with the selection rank you enter for each course. The marks you need come from running the same simulation backwards: we find how far every subject would need to move, by the same amount against the state, for half (or 8 in 10) of outcomes to reach your goal, then turn that position back into an HSC mark, a school rank and a task mark.</p>
       <p>It's an estimate for planning. Nobody knows next year's scaling in advance, students never see their scaled marks, and the hour estimates and the conversion of school marks to HSC marks are general assumptions. We update the data each year when UAC publishes its scaling reports.</p>
-      <p class="muted">Sources: UAC, Report on the Scaling of the NSW HSC, Tables A3 and 3.2, for <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2025-nsw-hsc.pdf" rel="noopener">2025</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2024-nsw-hsc.pdf" rel="noopener">2024</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2023-nsw-hsc.pdf" rel="noopener">2023</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2022-nsw-hsc.pdf" rel="noopener">2022</a> and <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2021-nsw-hsc.pdf" rel="noopener">2021</a>.</p>
+      <p class="muted">Sources: UAC, <a href="https://uac.edu.au/assets/documents/scaling-reports/preliminary-report-on-the-scaling-of-the-hsc.pdf" rel="noopener">Preliminary Report on the Scaling of the 2026 NSW HSC</a>, Tables A3 and A9; and UAC, Report on the Scaling of the NSW HSC, Tables A3 and 3.2, for <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2025-nsw-hsc.pdf" rel="noopener">2025</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2024-nsw-hsc.pdf" rel="noopener">2024</a>, <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2023-nsw-hsc.pdf" rel="noopener">2023</a> and <a href="https://uac.edu.au/assets/documents/scaling-reports/scaling-report-2022-nsw-hsc.pdf" rel="noopener">2022</a>.</p>
       <p class="cta-line"><span>Questions about your results, or want lessons? Get in touch.</span><a class="btn go small" href="index.html#enquire">Enquire now</a></p>
     </div>
   </section>

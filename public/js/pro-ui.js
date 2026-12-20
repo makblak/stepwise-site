@@ -282,7 +282,7 @@ window.StepwisePro = (function () {
       <section><h2>Recent assessment results</h2>${taskRows}</section>
       ${tutor}
       ${trend ? `<section><h2>Chance over time</h2><ul>${trend}</ul></section>` : ""}
-      <p class="fine">These are estimates for study planning, built from UAC's published scaling data for 2021 to 2025 and the marks and ranks entered. They are not a prediction or promise of any mark, ATAR or university offer. Course chances use the selection ranks and bonus points entered, which change every year. Scaling changes every year. ATAR Actuary by Stepwise Tutoring, not affiliated with UAC or NESA.</p>`;
+      <p class="fine">These are estimates for study planning, built from UAC's published scaling data for 2022 to 2026 and the marks and ranks entered. They are not a prediction or promise of any mark, ATAR or university offer. Course chances use the selection ranks and bonus points entered, which change every year. Scaling changes every year. ATAR Actuary by Stepwise Tutoring, not affiliated with UAC or NESA.</p>`;
     const done = () => { document.body.classList.remove("printing-report"); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done);
     document.body.classList.add("printing-report");

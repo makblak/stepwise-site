@@ -65,7 +65,7 @@
 
   async function load() {
     const r = await api.practiceLog({ action: "list" });
-    if (r.status === 200) { rows = r.body.rows || []; draw(); }
+    if (r.status === 200) { rows = (r.data && r.data.rows) || []; draw(); }
   }
 
   $("logForm").addEventListener("submit", async e => {
@@ -77,15 +77,16 @@
     const msg = $("lgMsg");
     if (!row.done_on || row.marks === null || !row.out_of) { msg.className = "msg err"; msg.textContent = "Add the date, your mark and what it was out of."; return; }
     if (row.marks > row.out_of) { msg.className = "msg err"; msg.textContent = "Your mark is higher than the total."; return; }
+    if (row.done_on > new Date(Date.now() + 864e5).toISOString().slice(0, 10)) { msg.className = "msg err"; msg.textContent = "That date is in the future. Log a paper once you've done it."; return; }
     const lostSum = ["lost_concept", "lost_working", "lost_careless", "lost_time"].reduce((a, k) => a + (row[k] || 0), 0);
     if (lostSum > row.out_of - row.marks + 1e-9) { msg.className = "msg err"; msg.textContent = `The lost marks add up to ${lostSum}, but you lost ${row.out_of - row.marks}.`; return; }
     msg.className = "msg"; msg.textContent = "Saving…";
     const r = await api.practiceLog({ action: "add", row });
     if (r.status === 200) {
-      rows = r.body.rows || []; draw();
+      rows = (r.data && r.data.rows) || []; draw();
       ["lgTitle", "lgMarks", "lgOut", "lgMin", "lgC", "lgW", "lgK", "lgT", "lgTopics"].forEach(id => { $(id).value = ""; });
       msg.textContent = "Added.";
-    } else { msg.className = "msg err"; msg.textContent = (r.body && r.body.message) || "That couldn't be saved. Try again."; }
+    } else { msg.className = "msg err"; msg.textContent = (r.data && r.data.message) || "That couldn't be saved. Try again."; }
   });
 
   $("logRows").addEventListener("click", async e => {
@@ -93,7 +94,7 @@
     if (!b) return;
     b.disabled = true;
     const r = await api.practiceLog({ action: "delete", id: Number(b.dataset.del) });
-    if (r.status === 200) { rows = r.body.rows || []; draw(); } else b.disabled = false;
+    if (r.status === 200) { rows = (r.data && r.data.rows) || []; draw(); } else b.disabled = false;
   });
 
   $("lgDate").value = new Date().toISOString().slice(0, 10);
