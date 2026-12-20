@@ -352,7 +352,7 @@
     $("msg").textContent = "Payment received. Switching your account to Pro…"; $("msg").className = "msg";
     for (let i = 0; i < 6 && !state.pro; i++) { await new Promise(r => setTimeout(r, 2000)); if (state.user) await refreshProfile(); }
     const strat = /upgraded=strategist/.test(location.search);
-    $("msg").textContent = state.pro ? (strat ? "You're on Strategist. Marcus will email you within two school days to book your kick-off." : "You're on Pro. Run your plan to start your chart.") : "Your payment is still being confirmed. Refresh in a minute.";
+    $("msg").textContent = state.pro ? (strat ? "You're on Strategist. Check your email for how it works. Your strategist will contact you within two school days to arrange a free first meeting." : "You're on Pro. Run your plan to start your chart.") : "Your payment is still being confirmed. Refresh in a minute.";
     if (state.pro) drawHistory();
   }
 })();

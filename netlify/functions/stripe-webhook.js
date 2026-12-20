@@ -4,6 +4,7 @@
 // Events: checkout.session.completed, customer.subscription.created, .updated, .deleted, .paused, .resumed
 const Stripe = require("stripe");
 const { db, json } = require("./_lib/server.js");
+const { welcomeEmail } = require("./_lib/strategist-email.js");
 
 const ACTIVE = new Set(["active", "trialing", "past_due"]); // past_due keeps access while Stripe retries the card
 
@@ -35,23 +36,39 @@ async function applySubscription(stripe, sub) {
   if (error) throw error;
 }
 
-// A new Strategist: stop any separate Pro subscription (Strategist includes Pro) and tell Marcus.
+async function send(msg) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return { ok: false, why: "no RESEND_API_KEY" };
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(msg),
+    });
+    return r.ok ? { ok: true } : { ok: false, why: `${r.status} ${(await r.text()).slice(0, 200)}` };
+  } catch (e) { return { ok: false, why: String(e) }; }
+}
+
+// A new Strategist: stop any separate Pro subscription (Strategist includes Pro), send the family
+// the welcome email, and tell Stepwise to arrange the free first meeting.
 async function startStrategist(stripe, sub, email) {
   const others = await stripe.subscriptions.list({ customer: custOf(sub), status: "active", limit: 20 });
   for (const o of others.data || []) {
     if (o.id !== sub.id && !isStrategist(o)) await stripe.subscriptions.cancel(o.id, { prorate: true });
   }
-  const key = process.env.RESEND_API_KEY, to = process.env.ALERT_EMAIL;
-  if (!key || !to) return;
-  await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: process.env.ALERT_FROM || "ATAR Actuary <onboarding@resend.dev>", to: [to],
-      subject: "New Strategist student: book their kick-off",
-      text: `A family has just joined Strategist (A$135 a month).\n\nAccount email: ${email || "not given"}\n\nNext: email them within two school days to book the 30-minute kick-off, then set up their fortnightly check-ins.`,
-    }),
-  }).catch(e => console.error("strategist email failed", e));
+  const staff = process.env.ALERT_EMAIL;
+  const w = welcomeEmail();
+  // Emails to families need a verified sending domain (WELCOME_FROM, e.g. "Stepwise Tutoring <hello@stepwisetutoring.au>").
+  // Until then, the welcome goes to Stepwise with a note to forward it, so no family misses it.
+  let sent = { ok: false, why: "WELCOME_FROM not set" };
+  if (email && process.env.WELCOME_FROM) {
+    sent = await send({ from: process.env.WELCOME_FROM, to: [email], reply_to: staff || undefined, subject: w.subject, text: w.text });
+  }
+  if (!staff) return;
+  const head = sent.ok
+    ? `A family has just joined Strategist (A$135 a month) and has been sent the welcome email below.\n\nFamily email: ${email}\n\nNext: email them within two school days to arrange the free first meeting, then set a fortnightly check-in time.`
+    : `A family has just joined Strategist (A$135 a month). The welcome email could NOT be sent to them automatically (${sent.why}). Please forward the email below to: ${email || "(no email given, check Stripe)"}\n\nThen email them within two school days to arrange the free first meeting.`;
+  await send({ from: process.env.ALERT_FROM || "ATAR Actuary <onboarding@resend.dev>", to: [staff], subject: sent.ok ? "New Strategist student: arrange their first meeting" : "Action needed: forward the Strategist welcome email", text: `${head}\n\n----- Welcome email -----\nSubject: ${w.subject}\n\n${w.text}` });
 }
 
 exports.handler = async event => {

@@ -37,6 +37,7 @@ exports.handler = async event => {
       line_items: [{ price, quantity: 1 }],
       subscription_data: { metadata: strategist ? { user_id: user.id, plan: "strategist" } : { user_id: user.id } },
       allow_promotion_codes: true,
+      ...(strategist ? { custom_text: { submit: { message: "After you pay, your strategist will email you within two school days to arrange a free first meeting. Check your inbox for a welcome email explaining how Strategist works." } } } : {}),
       success_url: `${siteUrl()}/atar-actuary.html?upgraded=${strategist ? "strategist" : "1"}`,
       cancel_url: `${siteUrl()}/atar-actuary.html#pricing`,
     });
