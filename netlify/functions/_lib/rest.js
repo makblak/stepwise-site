@@ -19,7 +19,16 @@ class Query {
     else this.returning = true;
     return this;
   }
-  insert(rows) { this.method = "POST"; this.body = rows; return this; }
+  insert(rows) {
+    this.method = "POST"; this.body = rows;
+    // Rows with different keys in one insert: PostgREST needs ?columns= listing them all
+    // (supabase-js adds this too), or it refuses with "All object keys must match".
+    if (Array.isArray(rows) && rows.length > 1) {
+      const keys = [...new Set(rows.flatMap(r => Object.keys(r || {})))];
+      this.params.push(["columns", keys.map(k => `"${k}"`).join(",")]);
+    }
+    return this;
+  }
   update(obj) {
     this.method = "PATCH";
     // supabase-js drops undefined values; JSON.stringify does the same.
