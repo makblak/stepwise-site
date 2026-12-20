@@ -36,6 +36,10 @@ const last = () => seen[seen.length - 1];
   reply = () => new Response(null, { status: 201 });
   r = await db.from("tutor_messages").insert([{ a: 1 }, { a: 2 }]);
   ok(last().init.headers.Prefer === "return=minimal" && JSON.parse(last().init.body).length === 2 && !r.error, "bulk insert, minimal return");
+  r = await db.from("tutor_messages").insert([{ role: "user", content: "q" }, { role: "assistant", content: "a", usd: 0.01, input_tokens: 5 }]);
+  ok(last().url.includes('columns="role","content","usd","input_tokens"'), "rows with different keys list every column (PostgREST needs it)");
+  r = await db.from("t").insert({ a: 1 });
+  ok(!last().url.includes("columns="), "single-row insert has no columns list");
 
   reply = () => new Response(JSON.stringify([{ role: "assistant", content: "b" }, { role: "user", content: "a" }]), { status: 200 });
   r = await db.from("tutor_messages").select("role, content").eq("conversation_id", 9).order("id", { ascending: false }).limit(12);
