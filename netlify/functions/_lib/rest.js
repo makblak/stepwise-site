@@ -50,6 +50,8 @@ class Query {
     const prefer = [];
     if (this.countMode) prefer.push(`count=${this.countMode}`);
     if (this.method !== "GET") prefer.push(this.returning ? "return=representation" : "return=minimal");
+    // With ?columns=, a key a row leaves out would be sent as null; use the column default instead.
+    if (this.params.some(([k]) => k === "columns")) prefer.push("missing=default");
     const headers = { ...this.c.headers, "Content-Type": "application/json" };
     if (prefer.length) headers.Prefer = prefer.join(",");
     try {
