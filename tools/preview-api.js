@@ -94,9 +94,9 @@ window.STEPWISE_PREVIEW = true;
       ];
       if (body.action === "add") this._log.unshift({ id: Date.now(), ...body.row });
       if (body.action === "delete") this._log = this._log.filter(r => r.id !== body.id);
-      return { status: 200, body: { rows: this._log.slice() } };
+      return { status: 200, data: { rows: this._log.slice() } };
     },
-    async report(body) { return { status: body && body.excerpt ? 200 : 400, body: { ok: true } }; },
+    async report(body) { return { status: body && body.excerpt ? 200 : 400, data: { ok: true } }; },
     async tutorUsed() { return mode === "pro" ? tutorUsed : 0; },
     async practice() {
       if (mode !== "pro") return [];

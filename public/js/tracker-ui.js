@@ -65,7 +65,7 @@
 
   async function load() {
     const r = await api.practiceLog({ action: "list" });
-    if (r.status === 200) { rows = r.body.rows || []; draw(); }
+    if (r.status === 200) { rows = (r.data && r.data.rows) || []; draw(); }
   }
 
   $("logForm").addEventListener("submit", async e => {
@@ -83,10 +83,10 @@
     msg.className = "msg"; msg.textContent = "Saving…";
     const r = await api.practiceLog({ action: "add", row });
     if (r.status === 200) {
-      rows = r.body.rows || []; draw();
+      rows = (r.data && r.data.rows) || []; draw();
       ["lgTitle", "lgMarks", "lgOut", "lgMin", "lgC", "lgW", "lgK", "lgT", "lgTopics"].forEach(id => { $(id).value = ""; });
       msg.textContent = "Added.";
-    } else { msg.className = "msg err"; msg.textContent = (r.body && r.body.message) || "That couldn't be saved. Try again."; }
+    } else { msg.className = "msg err"; msg.textContent = (r.data && r.data.message) || "That couldn't be saved. Try again."; }
   });
 
   $("logRows").addEventListener("click", async e => {
@@ -94,7 +94,7 @@
     if (!b) return;
     b.disabled = true;
     const r = await api.practiceLog({ action: "delete", id: Number(b.dataset.del) });
-    if (r.status === 200) { rows = r.body.rows || []; draw(); } else b.disabled = false;
+    if (r.status === 200) { rows = (r.data && r.data.rows) || []; draw(); } else b.disabled = false;
   });
 
   $("lgDate").value = new Date().toISOString().slice(0, 10);
