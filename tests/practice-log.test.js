@@ -27,6 +27,11 @@ ok(s({ ...base, topics: "x".repeat(500) }).topics.length === 200, "topics are cl
   ok(r.status === 400, "invalid paper is refused with a message");
   r = await P.handlePracticeLog({ token: "good", body: { action: "delete", id: 1 } }, deps);
   ok(r.status === 200 && r.body.rows.length === 0, "delete removes the paper");
+  const okRow = { subject: "chemistry", done_on: "2026-12-01", marks: 50, out_of: 100 };
+  ok(P.sanitizePracticeLog({ ...okRow, done_on: "2026-02-31" }) === null, "impossible date refused");
+  ok(P.sanitizePracticeLog({ ...okRow, done_on: "2031-01-01" }) === null, "future date refused");
+  ok(!!P.sanitizePracticeLog(okRow) && P.sanitizePracticeLog(okRow).done_on === "2026-12-01", "real past date kept");
   console.log(`practice log: ${pass} PASS, ${fail} FAIL`);
   process.exit(fail ? 1 : 0);
 })();
+
