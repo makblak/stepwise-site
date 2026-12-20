@@ -246,6 +246,7 @@
     const q = f => sorted[Math.min(N - 1, Math.floor(f * N))];
     for (const key in countedShare) countedShare[key] /= N;
     const out = { p: hits / N, median: q(0.5), lo: q(0.1), hi: q(0.9), countedShare, eligible };
+    if (opts && opts.sorted) out.sorted = sorted;
     if (detail) {
       const quant = (arr, f) => { const s = Array.from(arr).sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(f * s.length))]; };
       out.marks = {};
@@ -397,6 +398,8 @@
   root.ATAR = {
     plan, simulate, prepare, aggregate, aggToAtar, truncAtar,
     hscToPct, pctToHsc, pctToSca, normCdf, normInv, curve, yearsFor, courses: D.courses,
+    // Position assumptions, shared with the target-marks maths in goals.js.
+    STRENGTH, WITHIN_SPREAD, CLASS_SD,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.ATAR;
 })(typeof window !== "undefined" ? window : globalThis);
