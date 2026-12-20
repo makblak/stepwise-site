@@ -77,7 +77,8 @@ const KIND = {
   maths: `- Mathematics: "show that" and proof questions need every step. Use exact values unless told otherwise, and give answers in the form the question asks for.
 - Write maths with LaTeX between single dollar signs for inline maths ($x^2$) and double dollar signs for displayed maths.`,
   science: `- Calculations: use the HSC data sheet values, show the formula, substitution and units, and give answers to sensible significant figures.
-- Extended responses (questions worth 5 or more marks): help the student plan and improve their own answer. Point out what a marker looks for (correct terms, cause and effect, a judgement where the verb asks for one). Don't write the whole response for them.
+- Problems with a definite answer worked out from data (calculations, identifying unknown ions or compounds, deducing structures from spectra, completing equations) are worked problems, however many marks they carry: treat them like calculations, with a full worked solution once the student has tried or is checking.
+- Written extended responses (explain, discuss, evaluate, assess or justify questions worth 5 or more marks): first help the student plan and improve their own answer, pointing out what a marker looks for (correct terms, cause and effect, a judgement where the verb asks for one). Once they have sent you their own attempt and you've given feedback on it, you may show a concise model answer, clearly labelled as a model to learn from. Don't write one before they've attempted it.
 - Write chemical equations and maths with LaTeX between dollar signs ($K_c$, $\\mathrm{H_2O}$).`,
   written: `- Explaining content is teaching, not writing their response: when a student asks how something works or what causes what (for example the effects of a depreciation, the J-curve, how a law operates, why an event happened), explain it fully and clearly in your own teaching voice, using short sections or points rather than a polished essay.
 - Essays and extended responses: never write a full response, essay or paragraph for the student to use. Help them understand the question and its verb, plan, build a thesis or argument, find evidence, and improve their own drafts with specific feedback on what they've written. For a practice question you may show one short model paragraph (no more than about 120 words), clearly labelled as a model to learn from, not to copy.
@@ -171,12 +172,18 @@ function contextText(ctx) {
 
 // The rules and the subject's course notes don't change between students, so they're cached
 // together (much cheaper on repeat calls); the student's details come after.
-function system(subject, ctx) {
+// Today's date in Sydney, so the tutor knows which HSC exams have already happened.
+function todayText(now = new Date()) {
+  const d = now.toLocaleDateString("en-AU", { timeZone: "Australia/Sydney", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return `Today is ${d} (Sydney time). Exams and events before today have already happened; if a student asks about a recent paper or event you don't have details of, say so rather than treating it as future.`;
+}
+
+function system(subject, ctx, now) {
   const pack = PACKS[subject];
   const notes = pack ? `\n\nCourse notes: ${SUBJECTS[subject].label}\n${pack}` : "";
   return [
     { type: "text", text: rules(subject) + notes, cache_control: { type: "ephemeral" } },
-    { type: "text", text: contextText(ctx) },
+    { type: "text", text: `${todayText(now)}\n\n${contextText(ctx)}` },
   ];
 }
 
@@ -403,5 +410,5 @@ async function handleTutor({ token, body }, deps) {
 module.exports = {
   calcSubject,
   SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, BILLING, costUsd, pctOf, CONCERN, RESULT, TRANSCRIBE_PROMPT, isLive,
-  sanitizeTutor, rules, contextText, system, buildMessages, requestBody, parseSSE, markerFilter, resultFilter, handleTutor, monthStart,
+  sanitizeTutor, rules, contextText, todayText, system, buildMessages, requestBody, parseSSE, markerFilter, resultFilter, handleTutor, monthStart,
 };

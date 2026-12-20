@@ -156,6 +156,7 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   const liveIds = T.LIST.filter(x => x.live).map(x => x.id);
   ok("every live subject has course notes", liveIds.length >= 6 && liveIds.every(id => T.PACKS[id] && T.PACKS[id].length > 1500));
   ok("course notes go in the cached block", T.system("chemistry", null)[0].text.includes("Module 5 Equilibrium") && T.system("chemistry", null)[0].cache_control);
+  ok("today's Sydney date goes in the uncached block", T.system("chemistry", null, new Date("2026-12-20T10:00:00Z"))[1].text.includes("Sunday 20 December 2026") && !T.system("chemistry", null)[0].text.includes("Today is"));
   ok("cached block is long enough to cache (over 1,024 tokens)", liveIds.every(id => T.system(id, null)[0].text.length / 4 > 1100));
   ok("economics notes separate the 2027 Year 12 and Year 11 syllabuses", /2009/.test(T.PACKS.economics) && /2025/.test(T.PACKS.economics));
   ok("maths notes are for the 2024 syllabus", ["mathematics-standard-2", "mathematics-advanced", "mathematics-extension-1", "mathematics-extension-2"].every(id => /\(2024\)/.test(T.PACKS[id])));
