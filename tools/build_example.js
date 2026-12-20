@@ -24,6 +24,7 @@ const input = {
 const out = shape(A.plan(input), true, input.hours, input);
 out.input = input;
 out.courses = A.courses.map(c => c.name);
+out.aliases = (globalThis.STEPWISE_DATA && globalThis.STEPWISE_DATA.aliases) || {};
 out.usage = { plan: "example" };
 const file = path.join(__dirname, "..", "public", "example.json");
 fs.writeFileSync(file, JSON.stringify(out));

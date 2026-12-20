@@ -236,3 +236,6 @@ create table if not exists public.ops_state (
 );
 alter table public.ops_state enable row level security;
 grant all on public.ops_state to service_role;
+
+-- Strategist (Pro plus a human strategist). Set only by the Stripe webhook; students can't change it.
+alter table public.profiles add column if not exists strategist boolean not null default false;

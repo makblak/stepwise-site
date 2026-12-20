@@ -34,6 +34,7 @@
   const val = v => (v === undefined || v === null ? "" : v);
   function addRow(d) {
     d = d || {};
+    if (d.course && ex.aliases && ex.aliases[d.course]) d.course = ex.aliases[d.course]; // e.g. PDH&PE is now Health & Movement Science
     const i = uid++;
     const tr = document.createElement("tr");
     tr.innerHTML = `
@@ -178,6 +179,7 @@
   async function refreshProfile() {
     const prof = state.user ? await api.profile() : null;
     state.pro = !!(prof && prof.plan === "pro");
+    state.strategist = !!(prof && prof.strategist);
     renderAccount(state.lastUsage);
     setProView();
     return prof;
@@ -187,6 +189,8 @@
   function setProView() {
     document.querySelectorAll("[data-pro]").forEach(el => { el.hidden = !state.pro; });
     document.querySelectorAll("[data-free]").forEach(el => { el.hidden = state.pro; });
+    document.querySelectorAll("[data-strat-join]").forEach(el => { el.hidden = !!state.strategist; });
+    document.querySelectorAll("[data-strat-on]").forEach(el => { el.hidden = !state.strategist; });
     if (state.result) $("reportBtn").hidden = state.example || !state.pro;
     if (!proOpen) {
       document.querySelectorAll("[data-upgrade]").forEach(b => { b.disabled = true; b.textContent = "Pro opens soon"; });
@@ -259,8 +263,9 @@
     if (!proOpen) return;
     if (!state.user) { openSignin("Sign in first, then you can upgrade to Pro."); return; }
     const { status, data } = await api.checkout(interval);
-    if (status === 200 && data.url) location.href = data.url;
-    else { $("msg").textContent = data.message || "Checkout couldn't start. Try again in a minute."; $("msg").className = "msg err"; }
+    if (status === 200 && data.url) { location.href = data.url; return; }
+    const box = interval === "strategist" && $("stratMsg") ? $("stratMsg") : $("msg");
+    box.textContent = data.message || "Checkout couldn't start. Try again in a minute."; box.className = "msg err";
   }
   async function manage() {
     const { status, data } = await api.portal();
@@ -343,10 +348,11 @@
   setProView();
 
   // Back from Stripe: Pro can take a few seconds to arrive from the webhook.
-  if (/[?&]upgraded=1/.test(location.search)) {
+  if (/[?&]upgraded=(1|strategist)/.test(location.search)) {
     $("msg").textContent = "Payment received. Switching your account to Pro…"; $("msg").className = "msg";
     for (let i = 0; i < 6 && !state.pro; i++) { await new Promise(r => setTimeout(r, 2000)); if (state.user) await refreshProfile(); }
-    $("msg").textContent = state.pro ? "You're on Pro. Run your plan to start your chart." : "Pro is still being confirmed. Refresh in a minute.";
+    const strat = /upgraded=strategist/.test(location.search);
+    $("msg").textContent = state.pro ? (strat ? "You're on Strategist. Check your email for how it works. Your strategist will contact you within two school days to arrange a free first meeting." : "You're on Pro. Run your plan to start your chart.") : "Your payment is still being confirmed. Refresh in a minute.";
     if (state.pro) drawHistory();
   }
 })();
