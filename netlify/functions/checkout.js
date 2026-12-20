@@ -1,4 +1,4 @@
-// POST /.netlify/functions/checkout  -> { url } for Stripe Checkout (Pro is monthly only)
+// POST /.netlify/functions/checkout  { plan?: "strategist" } -> { url } for Stripe Checkout (monthly)
 const Stripe = require("stripe");
 const { db, json, bearer, userFromToken, siteUrl, proOpen } = require("./_lib/server.js");
 
@@ -8,11 +8,21 @@ exports.handler = async event => {
     const user = await userFromToken(bearer(event));
     if (!user) return json(401, { error: "signin", message: "Sign in before upgrading." });
     if (!proOpen()) return json(503, { error: "closed", message: "Pro isn't open yet. The free planner works in the meantime." });
-    const price = process.env.STRIPE_PRICE_ID;
+    let body = {};
+    try { body = JSON.parse(event.body || "{}"); } catch (e) { /* default to Pro */ }
+    const strategist = body.plan === "strategist";
+    const price = strategist ? process.env.STRATEGIST_PRICE_ID : process.env.STRIPE_PRICE_ID;
     if (!price) return json(500, { error: "server", message: "That plan isn't set up yet." });
     const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
-    const { data: profile } = await db().from("profiles").select("stripe_customer_id").eq("id", user.id).maybeSingle();
+    const { data: profile } = await db().from("profiles").select("stripe_customer_id,strategist").eq("id", user.id).maybeSingle();
+    if (strategist) {
+      if (profile && profile.strategist) return json(409, { error: "already", message: "You're already on Strategist." });
+      // Places are limited (STRATEGIST_PLACES, default 5).
+      const places = Number(process.env.STRATEGIST_PLACES || 5);
+      const { count } = await db().from("profiles").select("id", { count: "exact", head: true }).eq("strategist", true);
+      if ((count || 0) >= places) return json(409, { error: "full", message: "Strategist places are full for now. Use the enquiry form and we'll tell you when one opens." });
+    }
     let customer = profile && profile.stripe_customer_id;
     if (!customer) {
       const c = await stripe.customers.create({ email: user.email, metadata: { user_id: user.id } });
@@ -25,9 +35,9 @@ exports.handler = async event => {
       customer,
       client_reference_id: user.id,
       line_items: [{ price, quantity: 1 }],
-      subscription_data: { metadata: { user_id: user.id } },
+      subscription_data: { metadata: strategist ? { user_id: user.id, plan: "strategist" } : { user_id: user.id } },
       allow_promotion_codes: true,
-      success_url: `${siteUrl()}/atar-actuary.html?upgraded=1`,
+      success_url: `${siteUrl()}/atar-actuary.html?upgraded=${strategist ? "strategist" : "1"}`,
       cancel_url: `${siteUrl()}/atar-actuary.html#pricing`,
     });
     return json(200, { url: session.url });

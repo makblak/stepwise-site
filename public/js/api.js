@@ -36,7 +36,7 @@ window.StepwiseAPI = (function () {
     async signOut() { if (sb) await sb.auth.signOut(); },
     async profile() {
       if (!sb) return null;
-      const { data } = await sb.from("profiles").select("plan, current_period_end").maybeSingle();
+      const { data } = await sb.from("profiles").select("plan, strategist, current_period_end").maybeSingle();
       return data;
     },
     async history() {
@@ -102,7 +102,7 @@ window.StepwiseAPI = (function () {
     run: input => call("plan", input),
     whatIf: (input, changes) => call("whatif", { input, changes }),
     assessments: (action, extra) => call("assessments", { action, ...(extra || {}) }),
-    checkout: () => call("checkout", {}),
+    checkout: plan => call("checkout", plan === "strategist" ? { plan: "strategist" } : {}),
     portal: () => call("portal"),
   };
 })();

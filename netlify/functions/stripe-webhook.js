@@ -1,7 +1,7 @@
-// Stripe sends subscription changes here. It is the only thing that sets an account to Pro.
+// Stripe sends subscription changes here. It is the only thing that sets an account to Pro
+// or Strategist (Strategist accounts are Pro too, with strategist = true).
 // In Stripe: Developers, Webhooks, add endpoint https://<your-site>/.netlify/functions/stripe-webhook
-// Events: checkout.session.completed, customer.subscription.created,
-//         customer.subscription.updated, customer.subscription.deleted
+// Events: checkout.session.completed, customer.subscription.created, .updated, .deleted, .paused, .resumed
 const Stripe = require("stripe");
 const { db, json } = require("./_lib/server.js");
 
@@ -12,15 +12,46 @@ function periodEnd(sub) {
   const t = sub.current_period_end || (sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].current_period_end);
   return t ? new Date(t * 1000).toISOString() : null;
 }
+const custOf = sub => (typeof sub.customer === "string" ? sub.customer : sub.customer.id);
+const priceIds = sub => ((sub.items && sub.items.data) || []).map(i => i.price && i.price.id).filter(Boolean);
+const isStrategist = sub => (sub.metadata && sub.metadata.plan === "strategist") ||
+  (!!process.env.STRATEGIST_PRICE_ID && priceIds(sub).includes(process.env.STRATEGIST_PRICE_ID));
 
-async function applySubscription(sub) {
-  const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
-  const update = { plan: ACTIVE.has(sub.status) ? "pro" : "free", current_period_end: periodEnd(sub) };
+async function applySubscription(stripe, sub) {
+  // When one subscription ends but the family has another live one (e.g. they moved from Pro
+  // to Strategist), keep the live one's access instead of dropping to Free.
+  let s = sub;
+  if (!ACTIVE.has(s.status)) {
+    const others = await stripe.subscriptions.list({ customer: custOf(sub), status: "all", limit: 20 });
+    const live = (others.data || []).find(o => o.id !== sub.id && ACTIVE.has(o.status));
+    if (live) s = live;
+  }
+  const active = ACTIVE.has(s.status);
+  const update = { plan: active ? "pro" : "free", strategist: active && isStrategist(s), current_period_end: periodEnd(s) };
   let q = db().from("profiles").update(update);
-  const userId = sub.metadata && sub.metadata.user_id;
-  q = userId ? q.eq("id", userId) : q.eq("stripe_customer_id", customer);
+  const userId = s.metadata && s.metadata.user_id;
+  q = userId ? q.eq("id", userId) : q.eq("stripe_customer_id", custOf(s));
   const { error } = await q;
   if (error) throw error;
+}
+
+// A new Strategist: stop any separate Pro subscription (Strategist includes Pro) and tell Marcus.
+async function startStrategist(stripe, sub, email) {
+  const others = await stripe.subscriptions.list({ customer: custOf(sub), status: "active", limit: 20 });
+  for (const o of others.data || []) {
+    if (o.id !== sub.id && !isStrategist(o)) await stripe.subscriptions.cancel(o.id, { prorate: true });
+  }
+  const key = process.env.RESEND_API_KEY, to = process.env.ALERT_EMAIL;
+  if (!key || !to) return;
+  await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: process.env.ALERT_FROM || "ATAR Actuary <onboarding@resend.dev>", to: [to],
+      subject: "New Strategist student: book their kick-off",
+      text: `A family has just joined Strategist (A$135 a month).\n\nAccount email: ${email || "not given"}\n\nNext: email them within two school days to book the 30-minute kick-off, then set up their fortnightly check-ins.`,
+    }),
+  }).catch(e => console.error("strategist email failed", e));
 }
 
 exports.handler = async event => {
@@ -36,9 +67,10 @@ exports.handler = async event => {
   try {
     if (evt.type === "checkout.session.completed" && evt.data.object.subscription) {
       const sub = await stripe.subscriptions.retrieve(evt.data.object.subscription);
-      await applySubscription(sub);
+      if (isStrategist(sub)) await startStrategist(stripe, sub, evt.data.object.customer_details && evt.data.object.customer_details.email);
+      await applySubscription(stripe, sub);
     } else if (evt.type.startsWith("customer.subscription.")) {
-      await applySubscription(evt.data.object);
+      await applySubscription(stripe, evt.data.object);
     }
     return json(200, { received: true });
   } catch (err) {
