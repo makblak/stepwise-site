@@ -2,7 +2,30 @@
 window.StepwiseAPI = (function () {
   const cfg = window.STEPWISE_CONFIG || {};
   const configured = window.supabase && /^https:\/\//.test(cfg.supabaseUrl || "");
-  const sb = configured ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+  // Supabase guards the saved sign-in with a browser lock shared by every tab. Its default waits
+  // forever, so one stuck tab (asleep in the background, say) froze every button in the others.
+  // This lock gives up waiting after 8 seconds and takes the lock over instead.
+  async function authLock(name, timeout, fn) {
+    const locks = typeof navigator !== "undefined" && navigator.locks;
+    if (!locks) return fn();
+    if (timeout === 0) {
+      return locks.request(name, { ifAvailable: true }, async l => {
+        if (!l) { const e = new Error("sign-in lock busy"); e.isAcquireTimeout = true; throw e; }
+        return fn();
+      });
+    }
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), timeout > 0 ? timeout : 8000);
+    let got = false;
+    try {
+      return await locks.request(name, { signal: ac.signal }, async () => { got = true; clearTimeout(timer); return fn(); });
+    } catch (e) {
+      if (got) throw e;
+      clearTimeout(timer);
+      return locks.request(name, { steal: true }, async () => fn());
+    }
+  }
+  const sb = configured ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { lock: authLock } }) : null;
 
   // Where a visitor came from (an ad's utm_source and utm_campaign), kept for 30 days from the first visit
   // and attached to a checkout, so Stripe shows which ad each subscriber came from.
