@@ -173,6 +173,7 @@
       <div class="sec-body">
         <form class="enq panel" name="enquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="enqForm">
           <input type="hidden" name="form-name" value="enquiry">
+          <input type="hidden" name="subject" value="New enquiry from stepwisetutoring.au">
           <p class="hp"><label>Leave this empty <input name="bot-field" id="bot-field" tabindex="-1" autocomplete="off"></label></p>
           <div class="two">
             <label class="f" for="f-name">Parent or guardian name<input id="f-name" name="parent_name" required autocomplete="name"></label>
@@ -180,21 +181,21 @@
           </div>
           <div class="two">
             <label class="f" for="f-phone">Phone (optional)<input id="f-phone" name="phone" type="tel" autocomplete="tel"></label>
-            <label class="f" for="f-year">Student's school year
+            <div class="f"><label for="f-year">Student's school year</label>
               <select id="f-year" name="student_year" required>
                 <option value="">Choose</option><option>Primary (K to 6)</option><option>Year 7</option><option>Year 8</option><option>Year 9</option><option>Year 10</option><option>Year 11</option><option>Year 12</option>
               </select>
-            </label>
+            </div>
           </div>
           <div class="two">
-            <label class="f" for="f-subject">Lessons
-              <select id="f-subject" name="subject" required>
+            <div class="f"><label for="f-subject">Lessons</label>
+              <select id="f-subject" name="lessons" required>
                 <option value="">Choose</option><option>Maths, one-on-one</option><option>Chemistry, one-on-one</option><option>Chemistry, small group</option><option>Economics, one-on-one</option><option value="ATAR Actuary Strategist">ATAR Actuary Strategist (Term 1 place)</option><option>Not sure yet</option>
               </select>
-            </label>
-            <label class="f" for="f-mode">Online or in person
+            </div>
+            <div class="f"><label for="f-mode">Online or in person</label>
               <select id="f-mode" name="mode"><option>Online</option><option>In person</option><option>Either</option></select>
-            </label>
+            </div>
           </div>
           <label class="f" for="f-suburb">Suburb (for in-person lessons)<input id="f-suburb" name="suburb" autocomplete="address-level2"></label>
           <label class="f" for="f-msg">What would help most?<textarea id="f-msg" name="message" rows="4" placeholder="Upcoming tasks, goals, where they're stuck"></textarea></label>
