@@ -47,7 +47,7 @@ window.StepwiseAPI = (function () {
     // Ask the Actuary: chats and messages are read straight from the database (own rows only).
     async tutorChats() {
       if (!sb) return [];
-      const { data } = await sb.from("tutor_conversations").select("id, subject, title, updated_at").order("updated_at", { ascending: false }).limit(60);
+      const { data } = await sb.from("tutor_conversations").select("id, subject, title, updated_at").eq("hidden", false).order("updated_at", { ascending: false }).limit(60);
       return data || [];
     },
     async tutorMessages(id) {
@@ -63,6 +63,7 @@ window.StepwiseAPI = (function () {
       return data || [];
     },
     report(body) { return call("report", body); },
+    deleteChat(id) { return call("tutor-chat", { id, action: "delete" }); },
     practiceLog(body) { return call("practice-log", body); },
     async tutorUsed() {
       if (!sb) return 0;

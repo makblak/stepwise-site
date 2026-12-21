@@ -36,7 +36,7 @@
   async function loadChats() {
     state.chats = await api.tutorChats();
     $("chats").innerHTML = state.chats.length
-      ? state.chats.map(c => `<li><button type="button" data-chat="${c.id}"${state.conv && state.conv.id === c.id ? ' aria-current="true"' : ""}><span class="s">${R.esc(label(c.subject))}</span>${R.esc(c.title)}</button></li>`).join("")
+      ? state.chats.map(c => `<li><button type="button" data-chat="${c.id}"${state.conv && state.conv.id === c.id ? ' aria-current="true"' : ""}><span class="s">${R.esc(label(c.subject))}</span>${R.esc(c.title)}</button><button type="button" class="del" data-del="${c.id}" aria-label="Delete chat: ${R.esc(c.title)}" title="Delete chat">×</button></li>`).join("")
       : '<li class="none">Your chats will appear here.</li>';
   }
   async function updateUsed() {
@@ -176,7 +176,11 @@
           reply += ev.v;
           if (!frame) frame = requestAnimationFrame(paint);
         } else if (ev.t === "error") failed = ev.message;
-        else if (ev.t === "end") { showUsed(ev.usedPct); if (ev.results && ev.results.length) results = ev.results; }
+        else if (ev.t === "end") {
+          showUsed(ev.usedPct);
+          if (ev.results && ev.results.length) results = ev.results;
+          if (ev.title && state.conv) { state.conv.title = ev.title; $("chatTitle").textContent = ev.title; }
+        }
       });
       if (res.status !== 200) failed = (res.data && res.data.message) || "The tutor couldn't answer just now. Try again in a minute.";
       if (res.status === 401) openSignin("Your sign-in has expired. Enter your email to get a new link.");
@@ -249,7 +253,24 @@
     if (state.conv) newChat(v); else setSubject(v, false);
   });
   $("newChat").addEventListener("click", () => newChat());
-  $("chats").addEventListener("click", e => { const b = e.target.closest("[data-chat]"); if (b) openChat(Number(b.dataset.chat)); });
+  $("chats").addEventListener("click", async e => {
+    const del = e.target.closest("[data-del]");
+    if (del) {
+      // First tap asks, second tap deletes.
+      if (!del.classList.contains("confirm")) {
+        $("chats").querySelectorAll(".del.confirm").forEach(x => { x.classList.remove("confirm"); x.textContent = "×"; });
+        del.classList.add("confirm"); del.textContent = "Delete"; return;
+      }
+      const id = Number(del.dataset.del);
+      del.disabled = true;
+      const r = await api.deleteChat(id);
+      if (r.status !== 200) { del.disabled = false; del.textContent = "Try again"; return; }
+      if (state.conv && state.conv.id === id) newChat(state.subject);
+      await loadChats();
+      return;
+    }
+    const b = e.target.closest("[data-chat]"); if (b) openChat(Number(b.dataset.chat));
+  });
 
   // Chats drawer on phones
   function closeSide() { $("side").classList.remove("open"); $("sideToggle").setAttribute("aria-expanded", "false"); }
