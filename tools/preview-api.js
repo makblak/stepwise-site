@@ -86,6 +86,7 @@ window.STEPWISE_PREVIEW = true;
     // Tutor: canned replies, so the page can be tried without an API key.
     async tutorChats() { return mode === "pro" ? chats.slice() : []; },
     async tutorMessages(id) { return (chatMsgs[id] || []).slice(); },
+    async deleteChat(id) { const i = chats.findIndex(c => c.id === id); if (i >= 0) chats.splice(i, 1); return { status: 200, data: { ok: true } }; },
     async practiceLog(body) {
       this._log = this._log || [
         { id: 3, subject: "chemistry", kind: "trial", title: "Barker 2024 Trial", done_on: "2026-12-12", marks: 81, out_of: 100, minutes: 180, lost_concept: 8, lost_working: 6, lost_careless: 3, lost_time: 2, topics: "buffers, Ksp" },

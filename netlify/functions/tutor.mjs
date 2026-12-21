@@ -119,6 +119,19 @@ const deps = {
       usage: { input: u.input_tokens || 0, output: u.output_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0 },
     };
   },
+  async nameChat(question, reply) {
+    const r = await post({
+      model: core.CONFIG.transcribeModel, max_tokens: 30,
+      messages: [{ role: "user", content: `${core.TITLE_PROMPT}\n\nStudent: ${String(question).slice(0, 1500)}\n\nTutor: ${String(reply).slice(0, 600)}` }],
+    });
+    const j = await r.json();
+    const u = j.usage || {};
+    return { text: (j.content || []).filter(b => b.type === "text").map(b => b.text).join(" ").trim(),
+      usage: { input: u.input_tokens || 0, output: u.output_tokens || 0, cacheRead: 0, cacheWrite: 0 } };
+  },
+  async setTitle(uid, convId, title) {
+    await db().from("tutor_conversations").update({ title }).eq("id", convId).eq("user_id", uid);
+  },
   alertBilling,
   async streamClaude(body) {
     const r = await post(body);

@@ -543,6 +543,12 @@ ol.chats button:hover { background: var(--tint); }
 ol.chats button[aria-current="true"] { background: color-mix(in srgb, var(--blue) 16%, transparent); font-weight: 600; }
 ol.chats .s { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 ol.chats .none { color: var(--muted); font-size: 0.88rem; padding: 8px 10px; }
+ol.chats li { display: flex; align-items: stretch; min-width: 0; }
+ol.chats li > button[data-chat] { flex: 1 1 auto; min-width: 0; }
+ol.chats button.del { width: auto; flex: 0 0 auto; padding: 0 10px; font-size: 1.1rem; color: var(--muted); opacity: 0; }
+ol.chats li:hover button.del, ol.chats li:focus-within button.del, ol.chats button.del.confirm { opacity: 1; }
+ol.chats button.del.confirm { font-size: 0.8rem; font-weight: 700; color: #c0392b; }
+@media (hover: none) { ol.chats button.del { opacity: 0.6; } }
 .tut-main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px; min-height: 0; min-width: 0; }
 .tut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .side-toggle { display: none; }

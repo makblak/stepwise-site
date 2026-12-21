@@ -325,6 +325,15 @@ const dayStart = (now = new Date()) => new Date(now.getTime() - 864e5).toISOStri
  * Returns { status, body } for anything refused before Claude is called, or
  * { status: 200, events } where events is an async iterable of { t: "meta" | "d" | "end" | "error" }.
  */
+// Chat titles: a few words naming the topic, written by the small model after the first reply.
+const TITLE_PROMPT = "Write a title for this HSC tutoring chat: 2 to 6 words naming the topic, in sentence case, " +
+  "like \"Ksp of lead iodide\" or \"Projectile over a wall\" or \"Thesis for Nineteen Eighty-Four\". " +
+  "Reply with the title only: no quotes, no full stop.";
+function cleanTitle(t) {
+  const s = String(t || "").split("\n")[0].replace(/^["'“‘\s]+|["'”’.\s]+$/g, "").replace(/\s+/g, " ").trim();
+  return s && s.length <= 60 ? s : null;
+}
+
 async function handleTutor({ token, body }, deps) {
   const user = await deps.getUser(token);
   if (!user) return { status: 401, body: { error: "signin", message: "Sign in to use the tutor." } };
@@ -360,9 +369,11 @@ async function handleTutor({ token, body }, deps) {
     } catch (e) { transcript = "[photo could not be transcribed]"; }
     stored = `${input.text || "(photo only)"}\n\n[Photo transcription]\n${transcript}`;
   }
+  let isNew = false;
   if (!conv) {
     const title = (input.text || "Photo question").replace(/\s+/g, " ").slice(0, 60);
     conv = await deps.createConversation(user.id, input.subject, title);
+    isNew = true;
   }
 
   const req = requestBody(input.subject, ctx, history, input);
@@ -400,15 +411,25 @@ async function handleTutor({ token, body }, deps) {
       if (!reply) return; // nothing to save, and the message isn't counted
     }
     reply = reply.replace(/\s+$/, "");
+    // A new chat gets a short topic title, like "Ksp of lead iodide", once the first reply is in.
+    let title = null;
+    if (isNew && deps.nameChat) {
+      try {
+        const n = await deps.nameChat(stored, reply);
+        title = cleanTitle(n && n.text);
+        if (n && n.usage) extraUsd += costUsd(n.usage, "transcribe");
+        if (title) await deps.setTitle(user.id, conv.id, title);
+      } catch (e) { title = null; /* keep the first-words title */ }
+    }
     const usd = costUsd(usage) + extraUsd;
     await deps.saveTurn({ uid: user.id, convId: conv.id, subject: input.subject, user: { content: stored, hadImage: !!input.image }, assistant: { content: reply }, usage, usd, flagged: filter.flagged, results: rf.results });
-    yield { t: "end", flagged: filter.flagged, results: rf.results, usedPct: pctOf(spentMonth + usd) };
+    yield { t: "end", flagged: filter.flagged, results: rf.results, usedPct: pctOf(spentMonth + usd), ...(title ? { title } : {}) };
   }
   return { status: 200, events: events() };
 }
 
 module.exports = {
   calcSubject,
-  SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, BILLING, costUsd, pctOf, CONCERN, RESULT, TRANSCRIBE_PROMPT, isLive,
+  SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, BILLING, costUsd, pctOf, CONCERN, RESULT, TRANSCRIBE_PROMPT, TITLE_PROMPT, cleanTitle, isLive,
   sanitizeTutor, rules, contextText, todayText, system, buildMessages, requestBody, parseSSE, markerFilter, resultFilter, handleTutor, monthStart,
 };
