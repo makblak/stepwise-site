@@ -69,6 +69,27 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("reply cost worked out and saved", Math.abs(d.st.saved[0].usd - (1200 * 2 + 340 * 10 + 900 * 0.2) / 1e6) < 1e-9);
   ok("end event carries the allowance used", typeof evs.slice(-1)[0].usedPct === "number");
   ok("new chat titled from the question", d.st.created[0].title === "How do I find Kc?");
+  ok("no title model: end event keeps the first-words title", !("title" in evs.slice(-1)[0]));
+  {
+    const d2 = fakeDeps(); d2.st.titles = [];
+    d2.nameChat = async (q, a) => ({ text: '"Finding Kc from an ICE table."\nextra', usage: { input: 300, output: 8 } });
+    d2.setTitle = async (uid, id, t) => { d2.st.titles.push([uid, id, t]); };
+    const e2 = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "How do I find Kc?" } }, d2));
+    ok("new chat gets a topic title after the first reply", e2.slice(-1)[0].title === "Finding Kc from an ICE table" && d2.st.titles[0][2] === "Finding Kc from an ICE table" && d2.st.titles[0][1] === 77);
+    ok("title cost added to the reply's cost", d2.st.saved[0].usd > (1200 * 2 + 340 * 10 + 900 * 0.2) / 1e6);
+    const d3 = fakeDeps({ conv: { id: 5, subject: "chemistry", title: "Old" } }); let named = 0;
+    d3.nameChat = async () => { named++; return { text: "X" }; }; d3.setTitle = async () => {};
+    await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "next", conversationId: 5 } }, d3));
+    ok("existing chats aren't renamed", named === 0);
+    const d4 = fakeDeps(); d4.nameChat = async () => { throw new Error("down"); }; d4.setTitle = async () => {};
+    const e4 = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "hi" } }, d4));
+    ok("a title failure doesn't break the reply", d4.st.saved.length === 1 && !("title" in e4.slice(-1)[0]));
+    ok("titles: junk and overlong text rejected", T.cleanTitle("") === null && T.cleanTitle("x".repeat(80)) === null && T.cleanTitle("'Moles and mass.'") === "Moles and mass");
+    const d5 = fakeDeps(); d5.st.titles = []; d5.nameChat = async () => ({ text: "x".repeat(90) }); d5.setTitle = async (u, i, t) => { d5.st.titles.push(t); };
+    const e5 = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "Give me an HSC-style practice question in Chemistry on the topic most worth my time for my target marks." } }, d5));
+    ok("practice chats get a clear title when the title model fails", e5.slice(-1)[0].title === "Chemistry practice" && d5.st.titles[0] === "Chemistry practice");
+    ok("titles: 'Title:' prefix and markdown removed", T.cleanTitle("Title: **Ksp and precipitation**") === "Ksp and precipitation" && T.cleanTitle("\n\nBuffers") === "Buffers");
+  }
   const req = d.st.requests[0];
   ok("uses adaptive thinking and streaming", req.thinking.type === "adaptive" && req.stream === true && !("temperature" in req));
   ok("rules cached, student context separate", req.system[0].cache_control && /Module 5 test/.test(req.system[1].text) && !/Module 5 test/.test(req.system[0].text));

@@ -239,3 +239,7 @@ grant all on public.ops_state to service_role;
 
 -- Strategist (Pro plus a human strategist). Set only by the Stripe webhook; students can't change it.
 alter table public.profiles add column if not exists strategist boolean not null default false;
+
+-- Students can delete chats from their list. The chat is hidden, not erased, so its cost still counts
+-- towards the month's allowance. Only the server (service role) sets it.
+alter table public.tutor_conversations add column if not exists hidden boolean not null default false;

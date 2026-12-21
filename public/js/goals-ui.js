@@ -63,7 +63,7 @@ window.StepwiseGoals = (function () {
   }
 
   /* ---------- marks you need ---------- */
-  const about = g => (Math.abs(g) < 1 ? "less than 1 HSC mark" : `about ${Math.round(Math.abs(g))} HSC marks`);
+  const about = g => (Math.abs(g) < 1 ? "less than 1 HSC mark" : `about ${Math.round(Math.abs(g))} HSC mark${Math.round(Math.abs(g)) === 1 ? "" : "s"}`);
   function summary(t) {
     const [even, strong] = t.levels;
     const goal = f2(t.goal);

@@ -55,7 +55,7 @@
   function list() {
     $("logRows").innerHTML = rows.length ? rows.map(r => {
       const s = TS.byId[r.subject] || { label: r.subject };
-      return `<tr><td data-l="Date">${esc(r.done_on)}</td><td data-l="Subject">${esc(s.label)}</td><td data-l="Paper">${esc(r.title)}<span class="rg">${KIND[r.kind] || ""}${r.minutes ? `, ${r.minutes} min` : ""}</span></td>` +
+      return `<tr><td data-l="Date">${esc(new Date(String(r.done_on).slice(0, 10) + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }))}</td><td data-l="Subject">${esc(s.label)}</td><td data-l="Paper">${esc(r.title)}<span class="rg">${KIND[r.kind] || ""}${r.minutes ? `, ${r.minutes} min` : ""}</span></td>` +
         `<td class="n" data-l="Mark"><b>${Number(r.marks)}/${Number(r.out_of)}</b><span class="rg">${pct(r).toFixed(1)}%</span></td><td data-l="Topics">${esc(r.topics || "")}</td>` +
         `<td><button class="x" type="button" data-del="${r.id}" aria-label="Delete ${esc(r.title)}">×</button></td></tr>`;
     }).join("") : '<tr><td colspan="6" class="muted">Nothing logged yet.</td></tr>';
@@ -97,7 +97,7 @@
     if (r.status === 200) { rows = (r.data && r.data.rows) || []; draw(); } else b.disabled = false;
   });
 
-  $("lgDate").value = new Date().toISOString().slice(0, 10);
+  $("lgDate").value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); // today in the student's own time zone
   const ready = () => { const el = document.querySelector("#pracSec [data-pro]"); return el && !el.hidden; };
   let tries = 0;
   const wait = setInterval(() => { if (ready()) { clearInterval(wait); fillSubjects(); load(); } else if (++tries > 40) clearInterval(wait); }, 250);

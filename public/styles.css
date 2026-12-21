@@ -63,16 +63,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .phone { font-weight: 600; color: var(--ink); text-decoration: none; font-variant-numeric: tabular-nums; }
 .phone:hover { color: var(--blue-text); }
 @media (max-width: 860px) { .acct .phone { display: none; } }
-@media (max-width: 560px) { .bar nav .mid { display: none; } }
 @media (max-width: 440px) { .bar .wrap { gap: 12px; } .bar nav { gap: 14px; } .word { font-size: 1.02rem; } }
 .bar nav a { color: var(--ink); text-decoration: none; }
 .bar nav a:hover { color: var(--blue-text); }
 .acct { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; }
 .acct .who { color: var(--muted); max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 720px) {
-  .bar nav .wide { display: none; }
-  .acct .who { display: none; }
-}
+/* the header must fit on one line at every width: drop extras as the screen narrows */
+@media (max-width: 800px) { .bar nav .wide { display: none; } }
+@media (max-width: 1140px) { .bar nav:has(.tabs) .wide { display: none; } }
+@media (max-width: 980px) { .acct .who { display: none; } }
+@media (max-width: 860px) { .bar nav .mid { display: none; } }
+@media (max-width: 400px) { .word .wt { display: none; } }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 0.95rem; padding: 12px 20px; border-radius: 4px; text-decoration: none; line-height: 1.2; white-space: nowrap; }
 .btn.go { background: var(--blue); color: var(--on-blue); }
@@ -121,7 +122,7 @@ figure.dist figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 6p
 
 /* sections below the fold share one rhythm */
 .block { padding-block: 40px; border-top: 1px solid var(--rule); }
-.block > .wrap { display: grid; gap: 18px; }
+.block > .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .block .intro { color: var(--muted); max-width: 62ch; }
 
 /* inputs */
@@ -459,6 +460,11 @@ table.compare thead th .alt { display: block; font-size: 0.85rem; font-weight: 6
   table.compare thead th .price { font-size: 1.2rem; }
   .buy { flex-direction: column; }
 }
+@media (max-width: 380px) {
+  table.compare { font-size: 0.8rem; }
+  table.compare th, table.compare td { padding: 8px 4px; }
+  table.compare thead th .price { font-size: 1.05rem; }
+}
 .unlock[data-free] { display: flex; }
 
 /* Enquire now calls to action */
@@ -517,7 +523,7 @@ table.need td.n .up { color: var(--good); font-size: 0.78rem; font-weight: 600; 
 .strat-buy .price { font-size: 2rem; }
 .strat-buy .price small { font-family: var(--font); font-size: 0.9rem; color: var(--muted); font-weight: 600; }
 .strat-buy .small { font-size: 0.85rem; }
-@media (max-width: 760px) { .strat { grid-template-columns: 1fr; } .strat-buy .btn { width: 100%; } }
+@media (max-width: 760px) { .strat { grid-template-columns: minmax(0, 1fr); } .strat-buy .btn { width: 100%; } }
 @media (max-width: 640px) { table.need tr { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ---------- Stepwise Tutor (Dec 2026) ---------- */
@@ -543,6 +549,12 @@ ol.chats button:hover { background: var(--tint); }
 ol.chats button[aria-current="true"] { background: color-mix(in srgb, var(--blue) 16%, transparent); font-weight: 600; }
 ol.chats .s { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 ol.chats .none { color: var(--muted); font-size: 0.88rem; padding: 8px 10px; }
+ol.chats li { display: flex; align-items: stretch; min-width: 0; }
+ol.chats li > button[data-chat] { flex: 1 1 auto; min-width: 0; }
+ol.chats button.del { width: auto; flex: 0 0 auto; padding: 0 10px; font-size: 1.1rem; color: var(--muted); opacity: 0; }
+ol.chats li:hover button.del, ol.chats li:focus-within button.del, ol.chats button.del.confirm { opacity: 1; }
+ol.chats button.del.confirm { font-size: 0.8rem; font-weight: 700; color: #c0392b; }
+@media (hover: none) { ol.chats button.del { opacity: 0.6; } }
 .tut-main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px; min-height: 0; min-width: 0; }
 .tut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .side-toggle { display: none; }
@@ -714,3 +726,7 @@ form.enq textarea::placeholder, form.enq input::placeholder { font-weight: 400; 
 table.compare tr.star td { background: color-mix(in srgb, var(--blue) 10%, transparent); }
 table.compare .th-sub { display: block; font-size: 0.75rem; font-weight: 600; color: var(--blue-text); margin-top: 2px; }
 .aitutor .btn[data-free]:not([hidden]) { display: inline-flex; }
+/* Safety net: the plan comparison scrolls inside its box rather than widening the page. */
+.compare-wrap:has(table.compare) { overflow-x: auto; }
+/* Bigger tap area for small footer and side links, with no change to layout. */
+footer.foot a, .site-foot a, .strat-buy a.small { padding-block: 3px; }

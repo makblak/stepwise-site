@@ -53,6 +53,7 @@ window.StepwisePro = (function () {
     type.addEventListener("change", () => { val.value = ""; refresh(); });
     subj.addEventListener("focus", refresh);
     row.querySelector(".x").addEventListener("click", () => { row.remove(); if (!box.children.length) addChange(); syncAddButton(); });
+    row._refresh = refresh;
     refresh();
     box.appendChild(row);
     syncAddButton();
@@ -146,6 +147,8 @@ window.StepwisePro = (function () {
       course: v("tCourse"), task_date: v("tDate"), title: v("tTitle").trim(), mark: v("tMark"),
       class_avg: v("tAvg") || null, rank: v("tRank") || null, cohort: v("tCohort") || null,
     };
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    if (row.task_date > today) { msg.textContent = "That date is in the future. Add the task once you have the mark."; msg.className = "msg err"; return; }
     msg.textContent = "Saving…"; msg.className = "msg";
     try {
       const { status, data } = await ctx.api.assessments("add", { row });
@@ -235,7 +238,7 @@ window.StepwisePro = (function () {
   function printReport({ result, input, email, history, chats }) {
     const r = result, today = new Date().toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
     const subjects = (input.subjects || []).map(s => s.course).join(", ");
-    const moves = (r.top || []).map(o => `<li><b>${esc(o.course)}</b>: about ${o.step.marks} HSC marks${o.step.places ? ` or ${o.step.places} school places` : ""}, roughly ${o.step.hours} hours.</li>`).join("");
+    const moves = (r.top || []).map(o => `<li><b>${esc(o.course)}</b>: about ${o.step.marks} HSC mark${o.step.marks === 1 ? "" : "s"}${o.step.places ? ` or ${o.step.places} school place${o.step.places === 1 ? "" : "s"}` : ""}, roughly ${o.step.hours} hour${o.step.hours === 1 ? "" : "s"}.</li>`).join("");
     const hours = r.hourPlan && r.hourPlan.rows.length
       ? `<table><thead><tr><th>Subject</th><th class="n">Hours</th><th>Why</th></tr></thead><tbody>${r.hourPlan.rows.map(h => `<tr><td>${esc(h.course)}</td><td class="n">${h.hours}</td><td>${esc(h.why)}</td></tr>`).join("")}</tbody></table>`
       : "<p>Not set this week.</p>";
@@ -293,9 +296,13 @@ window.StepwisePro = (function () {
   function setup(context) {
     ctx = context;
     addChange();
+    // Keep each change's subject list in step with the subjects table (saved subjects load after this runs).
+    const syncChanges = () => { for (const r of $("changes").children) if (r._refresh) r._refresh(); };
+    new MutationObserver(syncChanges).observe($("rows"), { childList: true });
+    $("rows").addEventListener("change", syncChanges);
     $("addChange").addEventListener("click", addChange);
     $("compare").addEventListener("click", compare);
-    $("tDate").value = new Date().toISOString().slice(0, 10);
+    $("tDate").value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); // today in the student's own time zone
     $("tCourse").addEventListener("focus", trackerCourses);
     trackerCourses();
     $("trackForm").addEventListener("submit", addTask);
