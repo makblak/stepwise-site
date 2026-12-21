@@ -143,7 +143,7 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("changing figures: says to check the latest", /RBA, ABS/.test(T.rules("economics")));
   ok("planner names map to tutor subjects", TS.fromCourse("PDH&PE") === "pdhpe" && TS.fromCourse("Mathematics Extension 2") === "mathematics-extension-2" && TS.fromCourse("Dance") === null);
   /* live subjects and course notes */
-  // Pretend Biology hasn't passed testing yet (every subject is open as Early access now).
+  // Pretend Biology hasn't passed testing yet (every subject is open now).
   const bio = TS.byId.biology, wasLive = bio.live, wasStatus = bio.status;
   bio.live = false; bio.status = "soon";
   r = await T.handleTutor({ token: "good", body: { subject: "biology", text: "hi" } }, fakeDeps());
