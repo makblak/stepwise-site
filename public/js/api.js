@@ -4,6 +4,20 @@ window.StepwiseAPI = (function () {
   const configured = window.supabase && /^https:\/\//.test(cfg.supabaseUrl || "");
   const sb = configured ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
 
+  // Where a visitor came from (an ad's utm_source and utm_campaign), kept for 30 days from the first visit
+  // and attached to a checkout, so Stripe shows which ad each subscriber came from.
+  const REF_KEY = "stepwise_ref";
+  try {
+    const q = new URLSearchParams(location.search);
+    const src = q.get("utm_source"), camp = q.get("utm_campaign");
+    const old = JSON.parse(localStorage.getItem(REF_KEY) || "null");
+    if (src && !(old && Date.now() - old.at < 30 * 864e5)) localStorage.setItem(REF_KEY, JSON.stringify({ source: src, campaign: camp || "", at: Date.now() }));
+  } catch (e) { /* storage blocked: no attribution */ }
+  function ref() {
+    try { const r = JSON.parse(localStorage.getItem(REF_KEY) || "null"); return r && Date.now() - r.at < 30 * 864e5 ? { source: r.source, campaign: r.campaign } : null; }
+    catch (e) { return null; }
+  }
+
   async function token() {
     if (!sb) return null;
     const { data } = await sb.auth.getSession();
@@ -103,7 +117,7 @@ window.StepwiseAPI = (function () {
     run: input => call("plan", input),
     whatIf: (input, changes) => call("whatif", { input, changes }),
     assessments: (action, extra) => call("assessments", { action, ...(extra || {}) }),
-    checkout: plan => call("checkout", plan === "strategist" ? { plan: "strategist" } : {}),
+    checkout: plan => call("checkout", { ...(plan === "strategist" ? { plan: "strategist" } : {}), ...(ref() ? { ref: ref() } : {}) }),
     portal: () => call("portal"),
   };
 })();
