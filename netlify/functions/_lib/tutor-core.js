@@ -330,9 +330,14 @@ const TITLE_PROMPT = "Write a title for this HSC tutoring chat: 2 to 6 words nam
   "like \"Ksp of lead iodide\" or \"Projectile over a wall\" or \"Thesis for Nineteen Eighty-Four\". " +
   "Reply with the title only: no quotes, no full stop.";
 function cleanTitle(t) {
-  const s = String(t || "").split("\n")[0].replace(/^["'“‘\s]+|["'”’.\s]+$/g, "").replace(/\s+/g, " ").trim();
-  return s && s.length <= 60 ? s : null;
+  const s = String(t || "").split("\n").map(x => x.trim()).filter(Boolean)[0] || "";
+  const c = s.replace(/^(chat )?title\s*:\s*/i, "").replace(/[*_#`]/g, "")
+    .replace(/^["'“‘\s]+|["'”’.\s]+$/g, "").replace(/\s+/g, " ").trim();
+  return c && c.length <= 60 ? c : null;
 }
+// Chats started from the "Start a practice session" button all open with the same request,
+// so if the title model gives nothing usable they still get a clear name.
+const PRACTICE_ASK = /^Give me an HSC-style practice question in /;
 
 async function handleTutor({ token, body }, deps) {
   const user = await deps.getUser(token);
@@ -418,8 +423,9 @@ async function handleTutor({ token, body }, deps) {
         const n = await deps.nameChat(stored, reply);
         title = cleanTitle(n && n.text);
         if (n && n.usage) extraUsd += costUsd(n.usage, "transcribe");
-        if (title) await deps.setTitle(user.id, conv.id, title);
-      } catch (e) { title = null; /* keep the first-words title */ }
+      } catch (e) { title = null; /* fall back below */ }
+      if (!title && PRACTICE_ASK.test(stored)) title = `${SUBJECTS[input.subject].label} practice`;
+      if (title) { try { await deps.setTitle(user.id, conv.id, title); } catch (e) { title = null; /* keep the first-words title */ } }
     }
     const usd = costUsd(usage) + extraUsd;
     await deps.saveTurn({ uid: user.id, convId: conv.id, subject: input.subject, user: { content: stored, hadImage: !!input.image }, assistant: { content: reply }, usage, usd, flagged: filter.flagged, results: rf.results });
