@@ -85,6 +85,10 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
     const e4 = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "hi" } }, d4));
     ok("a title failure doesn't break the reply", d4.st.saved.length === 1 && !("title" in e4.slice(-1)[0]));
     ok("titles: junk and overlong text rejected", T.cleanTitle("") === null && T.cleanTitle("x".repeat(80)) === null && T.cleanTitle("'Moles and mass.'") === "Moles and mass");
+    const d5 = fakeDeps(); d5.st.titles = []; d5.nameChat = async () => ({ text: "x".repeat(90) }); d5.setTitle = async (u, i, t) => { d5.st.titles.push(t); };
+    const e5 = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "Give me an HSC-style practice question in Chemistry on the topic most worth my time for my target marks." } }, d5));
+    ok("practice chats get a clear title when the title model fails", e5.slice(-1)[0].title === "Chemistry practice" && d5.st.titles[0] === "Chemistry practice");
+    ok("titles: 'Title:' prefix and markdown removed", T.cleanTitle("Title: **Ksp and precipitation**") === "Ksp and precipitation" && T.cleanTitle("\n\nBuffers") === "Buffers");
   }
   const req = d.st.requests[0];
   ok("uses adaptive thinking and streaming", req.thinking.type === "adaptive" && req.stream === true && !("temperature" in req));

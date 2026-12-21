@@ -93,11 +93,11 @@
     const useP = r.base.p > 0.02 && r.base.p < 0.98;
     const items = r.top.map((o, i) => {
       const how = o.step.places
-        ? `Move up about ${o.step.places} place${o.step.places > 1 ? "s" : ""} in your school, or about ${o.step.marks} HSC marks`
-        : `Lift your mark by about ${o.step.marks} HSC marks`;
+        ? `Move up about ${o.step.places} place${o.step.places > 1 ? "s" : ""} in your school, or about ${o.step.marks} HSC mark${o.step.marks === 1 ? "" : "s"}`
+        : `Lift your mark by about ${o.step.marks} HSC mark${o.step.marks === 1 ? "" : "s"}`;
       const when = o.next ? `, before your task on ${fmtDate(o.next)}` : "";
       const gain = useP ? `+${Math.max(0, Math.round(o.dP * 100))} pts<small>chance</small>` : `+${Math.max(0, o.dMedian).toFixed(2)}<small>ATAR</small>`;
-      return `<li><span class="i">${i + 1}</span><span class="what"><b>${o.course}</b><span>${how}. About ${o.step.hours} hours${when}.</span></span><span class="gain">${gain}</span></li>`;
+      return `<li><span class="i">${i + 1}</span><span class="what"><b>${o.course}</b><span>${how}. About ${o.step.hours} hour${o.step.hours === 1 ? "" : "s"}${when}.</span></span><span class="gain">${gain}</span></li>`;
     });
     for (let k = 0; k < (r.locked || 0); k++) {
       items.push(`<li class="locked" aria-label="Hidden on the free plan"><span class="i">${r.top.length + k + 1}</span><span class="what"><b>Hidden subject</b><span>Available on Pro.</span></span><span class="gain">+0 pts<small>chance</small></span></li>`);

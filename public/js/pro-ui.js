@@ -238,7 +238,7 @@ window.StepwisePro = (function () {
   function printReport({ result, input, email, history, chats }) {
     const r = result, today = new Date().toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
     const subjects = (input.subjects || []).map(s => s.course).join(", ");
-    const moves = (r.top || []).map(o => `<li><b>${esc(o.course)}</b>: about ${o.step.marks} HSC marks${o.step.places ? ` or ${o.step.places} school places` : ""}, roughly ${o.step.hours} hours.</li>`).join("");
+    const moves = (r.top || []).map(o => `<li><b>${esc(o.course)}</b>: about ${o.step.marks} HSC mark${o.step.marks === 1 ? "" : "s"}${o.step.places ? ` or ${o.step.places} school place${o.step.places === 1 ? "" : "s"}` : ""}, roughly ${o.step.hours} hour${o.step.hours === 1 ? "" : "s"}.</li>`).join("");
     const hours = r.hourPlan && r.hourPlan.rows.length
       ? `<table><thead><tr><th>Subject</th><th class="n">Hours</th><th>Why</th></tr></thead><tbody>${r.hourPlan.rows.map(h => `<tr><td>${esc(h.course)}</td><td class="n">${h.hours}</td><td>${esc(h.why)}</td></tr>`).join("")}</tbody></table>`
       : "<p>Not set this week.</p>";

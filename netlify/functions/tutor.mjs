@@ -122,7 +122,8 @@ const deps = {
   async nameChat(question, reply) {
     const r = await post({
       model: core.CONFIG.transcribeModel, max_tokens: 30,
-      messages: [{ role: "user", content: `${core.TITLE_PROMPT}\n\nStudent: ${String(question).slice(0, 1500)}\n\nTutor: ${String(reply).slice(0, 600)}` }],
+      system: core.TITLE_PROMPT,
+      messages: [{ role: "user", content: `<chat>\nStudent: ${String(question).slice(0, 1500)}\n\nTutor: ${String(reply).slice(0, 600)}\n</chat>\n\nTitle for this chat (2 to 6 words, title only):` }],
     });
     const j = await r.json();
     const u = j.usage || {};
