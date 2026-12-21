@@ -11,6 +11,10 @@ exports.handler = async event => {
     let body = {};
     try { body = JSON.parse(event.body || "{}"); } catch (e) { /* default to Pro */ }
     const strategist = body.plan === "strategist";
+    // Which ad the student came from, if any (utm_source / utm_campaign), shown on the subscription in Stripe.
+    const tag = v => String(v || "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 40);
+    const ref = body.ref && typeof body.ref === "object" ? { source: tag(body.ref.source), campaign: tag(body.ref.campaign) } : null;
+    const refMeta = ref && ref.source ? { source: ref.source, ...(ref.campaign ? { campaign: ref.campaign } : {}) } : {};
     const price = strategist ? process.env.STRATEGIST_PRICE_ID : process.env.STRIPE_PRICE_ID;
     if (!price) return json(500, { error: "server", message: "That plan isn't set up yet." });
     const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
@@ -35,7 +39,8 @@ exports.handler = async event => {
       customer,
       client_reference_id: user.id,
       line_items: [{ price, quantity: 1 }],
-      subscription_data: { metadata: strategist ? { user_id: user.id, plan: "strategist" } : { user_id: user.id } },
+      subscription_data: { metadata: { user_id: user.id, ...(strategist ? { plan: "strategist" } : {}), ...refMeta } },
+      metadata: refMeta,
       allow_promotion_codes: true,
       ...(strategist ? { custom_text: { submit: { message: "After you pay, your strategist will email you within two school days to arrange a free first meeting. Check your inbox for a welcome email explaining how Strategist works." } } } : {}),
       success_url: `${siteUrl()}/atar-actuary.html?upgraded=${strategist ? "strategist" : "1"}`,
