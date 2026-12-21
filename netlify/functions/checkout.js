@@ -19,7 +19,9 @@ exports.handler = async event => {
     if (!price) return json(500, { error: "server", message: "That plan isn't set up yet." });
     const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
-    const { data: profile } = await db().from("profiles").select("stripe_customer_id,strategist").eq("id", user.id).maybeSingle();
+    const { data: profile } = await db().from("profiles").select("stripe_customer_id,strategist,plan").eq("id", user.id).maybeSingle();
+    // Never start a second Pro subscription for an account that already has Pro.
+    if (!strategist && profile && profile.plan === "pro") return json(409, { error: "already", message: "You already have Pro. Use Manage to change or cancel it." });
     if (strategist) {
       if (profile && profile.strategist) return json(409, { error: "already", message: "You're already on Strategist." });
       // Places are limited (STRATEGIST_PLACES, default 5).
