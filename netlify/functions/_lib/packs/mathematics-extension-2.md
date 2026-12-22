@@ -1,13 +1,14 @@
 Syllabus in use
 - Year 12 from Term 4 2026 (first HSC exam 2027) follows the Mathematics Extension 2 11–12 Syllabus (2024). Students also study Mathematics Advanced and Extension 1, and Extension 2 questions draw heavily on both.
-- The content is close to the 2017 course. The proof topics are combined as the nature of proof, and complex numbers are one area. Older HSC papers are good practice.
+- The content is close to the 2017 course. The proof topics are combined as the nature of proof, and complex numbers are one area. Older HSC papers are good practice, but they don't cover the squeeze theorem.
+- The HSC exam format: 3 hours plus 10 minutes reading time, 100 marks; Section I is 10 marks of multiple choice and Section II is 90 marks of written-response questions.
 
 Topic map
 The nature of proof
 - Logic and language: implication, converse, contrapositive, equivalence, negation, "for all" and "there exists".
 - Methods: direct proof, proof by contradiction (for example irrationality of √2, infinitely many primes), counterexamples, proof by contrapositive.
-- Inequalities: using (a − b)² ≥ 0, the AM–GM inequality for two or more terms, and calculus to prove inequalities.
-- Further proof by mathematical induction, including inequalities, recursive formulas and divisibility.
+- Inequalities: the AM–GM inequality for two non-negative numbers, the triangle inequality, the squeeze theorem, graphical methods, and proving results from established inequalities such as (a − b)² ≥ 0.
+- Further proof by mathematical induction: trigonometric, logarithmic and exponential identities, calculus results, geometric results and first-order recursive formulas (divisibility proofs are Extension 1 assumed knowledge).
 
 Complex numbers
 - Arithmetic, conjugates, real and imaginary parts, square roots of complex numbers, solving quadratics with complex coefficients.
@@ -41,5 +42,5 @@ Common mistakes to watch for
 - Choosing u and dv badly in integration by parts; forgetting the boundary term.
 - Partial fractions set up with the wrong form for repeated factors.
 
-What a Band 6 response looks like
+What a Band E4 response looks like (Extension 2 reports bands E1–E4, not Bands 1–6)
 - Concise, rigorous working where every step is justified, notation is precise, and the final result is clearly stated and checked.

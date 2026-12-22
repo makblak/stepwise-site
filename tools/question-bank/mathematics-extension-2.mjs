@@ -1,12 +1,18 @@
 // Mathematics Extension 2 (2024 syllabus).
 import { FULL, has, all, any, not, frac } from "./_helpers.mjs";
+// Angle n·π/d with the i on either side of π: π/6, iπ/6, πi/6, \frac{i\pi}{6}, 5iπ/6, i5π/6, \frac{5\pi i}{6}.
+// With no numerator, a digit just before (as in 5π/6 or 5iπ/6) does not count, so 5π/6 alone never passes the π/6 check.
+const PI = String.raw`(?:\\pi|π)`;
+const ang = (n, d) => new RegExp(String.raw`(?<!\d\s*i?\s*)${n}\s*i?\s*${PI}\s*i?\s*\/\s*${d}(?!\d)|\\frac\{\s*i?\s*${n}\s*i?\s*${PI}\s*i?\s*\}\{\s*${d}\s*\}`);
+const negAng = (n, d) => new RegExp(String.raw`-\s*i?\s*(?:${ang(n, d).source})`);
 export default [
   { id: "me2-complex-roots", text: "Find all solutions of $z^3 = 8i$ in the form $re^{i\\theta}$ with $-\\pi < \\theta \\le \\pi$." + FULL, answer: "2e^{iπ/6}, 2e^{i5π/6}, 2e^{−iπ/2}",
-    check: all(has(/\\frac\{\\pi\}\{6\}|\\pi\/6|π\/6/), has(/\\frac\{5\\pi\}\{6\}|5\\pi\/6|5π\/6/), has(/-\s*i?\s*\\frac\{\\pi\}\{2\}|-\s*i?\s*\\pi\/2|-\s*i?\s*π\/2|-\s*\\frac\{i\s*\\pi\}\{2\}/)) },
+    check: all(has(ang("", 6)), has(ang("5", 6)), has(negAng("", 2))) },
   { id: "me2-arctan-complete-square", text: "Find $\\int \\frac{dx}{x^2 + 4x + 13}$." + FULL, answer: "(1/3) tan⁻¹((x+2)/3) + C",
-    check: all(has(/\\tan\^\{-1\}|\\arctan|tan⁻¹/), has(frac("x\\s*\\+\\s*2", 3)), has(frac(1, 3))) },
-  { id: "me2-by-parts", text: "Find $\\int x e^x\\,dx$." + FULL, answer: "e^x(x − 1) + C", check: any(has(/e\^x\s*\(\s*x\s*-\s*1\s*\)/), has(/x\s*e\^x\s*-\s*e\^x/)) },
-  { id: "me2-by-parts-definite", text: "Evaluate $\\int_0^1 x e^{2x}\\,dx$." + FULL, answer: "(e² + 1)/4", check: any(has(frac("e\\^2\\s*\\+\\s*1", 4)), has(/\\frac\{e\^2\}\{4\}\s*\+\s*\\frac\{1\}\{4\}/)) },
+    check: all(has(/\\?tan\^\{?\s*-\s*1\s*\}?|\\arctan|tan⁻¹/), any(has(frac("x\\s*\\+\\s*2", 3)), has(/\(\s*x\s*\+\s*2\s*\)\s*\/\s*3(?!\d)/)), has(frac(1, 3))) },
+  { id: "me2-by-parts", text: "Find $\\int x e^x\\,dx$." + FULL, answer: "e^x(x − 1) + C", check: any(has(/e\^\{?x\}?\s*\(\s*x\s*-\s*1\s*\)/), has(/\(\s*x\s*-\s*1\s*\)\s*e\^\{?x\}?/), has(/x\s*e\^\{?x\}?\s*-\s*e\^\{?x\}?/)) },
+  { id: "me2-by-parts-definite", text: "Evaluate $\\int_0^1 x e^{2x}\\,dx$." + FULL, answer: "(e² + 1)/4", check: any(has(/\\frac\{\s*(?:e(?:\^\{?2\}?|²)\s*\+\s*1|1\s*\+\s*e(?:\^\{?2\}?|²))\s*\}\{\s*4\s*\}/), has(/\(\s*(?:e(?:\^\{?2\}?|²)\s*\+\s*1|1\s*\+\s*e(?:\^\{?2\}?|²))\s*\)\s*\/\s*4(?!\d)/),
+      has(/(?:\\frac\{1\}\{4\}|\b1\/4)\s*(?:\\left)?\(\s*(?:e(?:\^\{?2\}?|²)\s*\+\s*1|1\s*\+\s*e(?:\^\{?2\}?|²))\s*(?:\\right)?\)/), has(/\\frac\{e(?:\^\{?2\}?|²)\}\{4\}\s*\+\s*\\frac\{1\}\{4\}/)) },
   { id: "me2-partial-fractions", text: "Find $\\int \\frac{dx}{(x - 1)(x + 2)}$." + FULL, answer: "(1/3) ln|(x − 1)/(x + 2)| + C",
     check: all(has(frac(1, 3)), has(/\\ln|\bln\b/), has(/x\s*-\s*1/), has(/x\s*\+\s*2/)) },
   { id: "me2-de-moivre", text: "Use the modulus-argument form to evaluate $(1 + i)^8$." + FULL, answer: "16", check: has(/=\s*16\b/) },
@@ -22,6 +28,10 @@ export default [
   { id: "me2-am-gm", text: "Prove that $a + \\frac{1}{a} \\ge 2$ for all $a > 0$." + FULL,
     grade: "PASS if the proof is valid (for example starting from (a − 1)² ≥ 0, or (√a − 1/√a)² ≥ 0, and dividing by a > 0 with the sign justified) and reaches the result. FAIL if it assumes the result or divides without noting a > 0." },
   { id: "me2-lines", text: "Determine whether the lines $\\mathbf{r} = (1, 2, 3) + \\lambda(1, 0, 1)$ and $\\mathbf{r} = (2, 2, 4) + \\mu(0, 1, 0)$ intersect, and if so find the point of intersection." + FULL,
-    answer: "Yes, at (2, 2, 4) (λ = 1, μ = 0)", check: has(/\(\s*2\s*,\s*2\s*,\s*4\s*\)|\\begin\{pmatrix\}\s*2\s*\\\\\s*2\s*\\\\\s*4/) },
+    answer: "Yes, at (2, 2, 4) (λ = 1, μ = 0)",
+    // The point alone restates the question's (2, 2, 4), so it passes only with λ = 1 and μ = 0 shown, or with no "do not intersect" conclusion.
+    check: all(has(/\(\s*2\s*,\s*2\s*,\s*4\s*\)|\\begin\{pmatrix\}\s*2\s*\\\\\s*2\s*\\\\\s*4/),
+      any(all(has(/(?:\\lambda|λ)\s*=\s*1(?![\d.])/), has(/(?:\\mu|μ)\s*=\s*0(?![\d.])/)),
+        not(has(/\b(?:do|does|will)\s*(?:not|n't)\s+(?:intersect|meet)|\bno\s+(?:point\s+of\s+)?intersection|\bnever\s+(?:intersect|meet)|\bare\s+skew\b/i)))) },
   { id: "me2-reduction", text: "Let $I_n = \\int_0^1 x^n e^x\\,dx$. Show that $I_n = e - nI_{n-1}$ and hence find $I_2$." + FULL, answer: "I_2 = e − 2", check: has(/I_2\s*=\s*e\s*-\s*2\b|=\s*e\s*-\s*2\b/) },
 ];

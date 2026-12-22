@@ -1,6 +1,7 @@
 Syllabus in use
 - Year 11 from 2026 and Year 12 from Term 4 2026 (first HSC exam 2027) follow the Mathematics Standard 11–12 Syllabus (2024), Standard 2 course.
-- Changes from 2017 that matter when using older papers: network concepts (vertices, edges, paths, trees) are Year 11; network flow, including the maximum-flow minimum-cut idea, is new in Year 12 Standard 2; probability (relative frequency, tree diagrams) is Year 12; simple and compound interest moved to Year 12; Year 12 money topics are investment and loans, and annuities; Standard and Advanced no longer share HSC questions.
+- Changes from 2017 that matter when using older papers: network concepts (vertices, edges, paths, trees) are Year 11; maximum-flow minimum-cut network flow is now its own Year 12 focus area (it was also in the 2017 course); probability (relative frequency, tree diagrams) is Year 12; simple and compound interest moved to Year 12; Year 12 money topics are investment and loans, and annuities; Standard and Advanced no longer share HSC questions.
+- The HSC exam format: 2 hours 30 minutes plus 10 minutes reading time, 100 marks; Section I is 15 marks of multiple choice and Section II is 85 marks of written-response questions.
 - If a student says their school teaches a topic in a different year, go with the school's program.
 
 Topic map
@@ -35,6 +36,7 @@ HSC conventions
 - Show the formula, the substitution and the answer with units; round to the accuracy asked and say when rounding.
 - In financial questions, convert the rate and the number of periods to match the compounding period.
 - For written explanations ("explain why..."), give a clear reason in a sentence connected to the numbers.
+- Don't claim that a particular formula is or isn't on the 2027 reference sheet; if it matters, tell the student to check the reference sheet NESA publishes for the course.
 
 Common mistakes to watch for
 - Using an annual rate with monthly periods; mixing up future value and present value.

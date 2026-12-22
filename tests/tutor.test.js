@@ -4,12 +4,12 @@ let fails = 0;
 const ok = (label, cond) => { if (!cond) fails++; console.log(`${cond ? "PASS" : "FAIL"}  ${label}`); };
 
 // SSE text as Claude sends it, cut into awkward pieces to test buffering.
-function sse(texts, { thinking = true, cut = 7, error = false } = {}) {
+function sse(texts, { thinking = true, cut = 7, error = false, refusal = false } = {}) {
   const evs = [{ type: "message_start", message: { usage: { input_tokens: 1200, cache_read_input_tokens: 900 } } }];
   if (thinking) evs.push({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "secret reasoning" } });
   for (const t of texts) evs.push({ type: "content_block_delta", index: 1, delta: { type: "text_delta", text: t } });
   if (error) evs.push({ type: "error", error: { type: "overloaded_error" } });
-  evs.push({ type: "message_delta", usage: { output_tokens: 340 } }, { type: "message_stop" });
+  evs.push({ type: "message_delta", delta: { stop_reason: refusal ? "refusal" : "end_turn" }, usage: { output_tokens: 340 } }, { type: "message_stop" });
   const raw = evs.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
   const parts = [];
   for (let i = 0; i < raw.length; i += cut) parts.push(raw.slice(i, i + cut));
@@ -197,6 +197,18 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   ok("ordinary brackets pass through untouched", text(evs) === "Use [[x]] brackets [like this] and a[i].");
   const ctxText = T.contextText({ goal: 95, targets: { eligible: true, now: [{ course: "Chemistry", hsc: 84, outOf: 100 }], levels: [{ reachable: true, rows: [{ hsc: 89 }] }] }, top: ["Chemistry"], practice: [{ topic: "Kc", marks: 3, outOf: 7 }] });
   ok("context gives the tutor target marks, priorities and weak topics", /Chemistry: about 84 now, needs 89/.test(ctxText) && /count most right now: Chemistry/.test(ctxText) && /Kc 3\/7/.test(ctxText));
+
+  /* Claude declines (stop_reason "refusal") */
+  d = fakeDeps({ reply: [], opts: { refusal: true } });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "..." } }, d));
+  ok("refusal with no text: fixed reply with help lines", text(evs) === T.REFUSAL_REPLY && /1800 55 1800/.test(text(evs)));
+  ok("refusal: nothing saved, so the message isn't counted", d.st.saved.length === 0 && evs.some(e => e.t === "end" && e.refused));
+  d = fakeDeps({ reply: ["Part of an answer"], opts: { refusal: true } });
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "..." } }, d));
+  ok("refusal after some text: fixed reply added after it, nothing saved", text(evs).startsWith("Part of an answer") && text(evs).endsWith(T.REFUSAL_REPLY) && d.st.saved.length === 0);
+  d = fakeDeps();
+  evs = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "..." } }, d));
+  ok("normal reply: no refusal text, turn saved", !text(evs).includes(T.REFUSAL_REPLY) && d.st.saved.length === 1);
 
   const focusText = T.contextText({ goal: 95, top: ["Chemistry"], focus: { hours: 10, rows: [{ course: "Economics", hours: 6, why: "Most ATAR gained per hour right now." }, { course: "Physics", hours: 4, why: "Still worth hours." }] } });
   ok("context uses the planner's hour split when saved, so priorities match the screen", /Economics 6 h \(Most ATAR gained per hour right now\)/.test(focusText) && /10 hours in total/.test(focusText) && !/count most right now: Chemistry/.test(focusText));

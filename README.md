@@ -1,8 +1,8 @@
-# Ask the Actuarying site and the ATAR Actuary
+# Stepwise Tutoring site and the ATAR Actuary
 
 | Path | What it is |
 | --- | --- |
-| `public/` | The website. `index.html` is Ask the Actuarying, `atar-actuary.html` the planner, plus privacy and terms |
+| `public/` | The website. `index.html` is Stepwise Tutoring, `atar-actuary.html` the planner, plus privacy and terms |
 | `public/js/` | `app.js` runs the planner page, `pro-ui.js` the Pro tools, share card and parent report, `api.js` talks to the server |
 | `netlify/functions/` | Server code: `plan` (runs the engine, applies the free limit), `whatif`, `assessments`, `checkout`, `portal`, `stripe-webhook` |
 | `netlify/functions/_lib/` | The engine, the UAC data and the Pro calculations. Kept on the server so nobody can copy them or skip the limits |

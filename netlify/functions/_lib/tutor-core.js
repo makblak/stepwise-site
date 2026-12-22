@@ -231,6 +231,10 @@ function requestBody(subject, ctx, history, turn) {
   return body;
 }
 
+// Shown when Claude declines to answer (stop_reason "refusal"). Includes help lines because a
+// declined message can be one where a student is not OK.
+const REFUSAL_REPLY = "I can't help with that one. If it's a schoolwork question, try asking it a different way. If you're going through something hard, you can talk to Kids Helpline any time on 1800 55 1800, or call 000 if you're in danger right now.";
+
 const TRANSCRIBE_PROMPT = "Transcribe this photo of a student's HSC question and any working they've written. Keep the original wording. Write maths in LaTeX between dollar signs. If a part is unreadable, write [unreadable]. Reply with the transcription only.";
 
 /* ---------- the stream from Claude ---------- */
@@ -389,7 +393,7 @@ async function handleTutor({ token, body }, deps) {
   async function* events() {
     yield { t: "meta", conversationId: conv.id, usedPct: pctOf(spentMonth), title: conv.title };
     const filter = markerFilter(), rf = resultFilter(), state = {};
-    let reply = "", usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+    let reply = "", refused = false, usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
     try {
       for await (const chunk of await deps.streamClaude(req)) {
         for (const ev of parseSSE(state, chunk)) {
@@ -404,8 +408,9 @@ async function handleTutor({ token, body }, deps) {
           } else if (ev.type === "content_block_delta" && ev.delta && ev.delta.type === "text_delta") {
             const out = rf.push(filter.push(ev.delta.text));
             if (out) { reply += out; yield { t: "d", v: out }; }
-          } else if (ev.type === "message_delta" && ev.usage) {
-            usage.output = ev.usage.output_tokens || usage.output;
+          } else if (ev.type === "message_delta") {
+            if (ev.usage) usage.output = ev.usage.output_tokens || usage.output;
+            if (ev.delta && ev.delta.stop_reason === "refusal") refused = true;
           } else if (ev.type === "error") {
             throw new Error((ev.error && ev.error.type) || "stream error");
           }
@@ -413,6 +418,13 @@ async function handleTutor({ token, body }, deps) {
       }
       const rest = rf.push(filter.end()) + rf.end();
       if (rest) { reply += rest; yield { t: "d", v: rest }; }
+      if (refused) {
+        // Claude's safety check declined this message. Show a fixed reply that keeps help in
+        // reach, don't count the message, and save nothing (the reply may be cut short).
+        yield { t: "d", v: (reply ? "\n\n" : "") + REFUSAL_REPLY };
+        yield { t: "end", flagged: false, results: [], refused: true };
+        return;
+      }
     } catch (err) {
       if (BILLING.test(String(err && err.message))) { try { await deps.alertBilling(String(err.message)); } catch (e) { /* best effort */ } }
       yield { t: "error", message: reply ? "The reply was cut off. Ask again to continue." : "The tutor couldn't answer just now. Try again in a minute." };
@@ -439,6 +451,6 @@ async function handleTutor({ token, body }, deps) {
 
 module.exports = {
   calcSubject,
-  SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, BILLING, costUsd, pctOf, CONCERN, RESULT, TRANSCRIBE_PROMPT, TITLE_PROMPT, cleanTitle, isLive,
+  SUBJECTS, LIST, KIND, PACKS, LIMITS, CONFIG, BILLING, costUsd, pctOf, CONCERN, RESULT, TRANSCRIBE_PROMPT, REFUSAL_REPLY, TITLE_PROMPT, cleanTitle, isLive,
   sanitizeTutor, rules, contextText, todayText, system, buildMessages, requestBody, parseSSE, markerFilter, resultFilter, handleTutor, monthStart,
 };
