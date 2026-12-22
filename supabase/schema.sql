@@ -243,3 +243,6 @@ alter table public.profiles add column if not exists strategist boolean not null
 -- Students can delete chats from their list. The chat is hidden, not erased, so its cost still counts
 -- towards the month's allowance. Only the server (service role) sets it.
 alter table public.tutor_conversations add column if not exists hidden boolean not null default false;
+
+-- 22 Dec 2026: this week's hour split saved with each Pro run, shown in Ask the Actuary.
+alter table public.plan_history add column if not exists focus jsonb;

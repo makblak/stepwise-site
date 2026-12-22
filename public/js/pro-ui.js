@@ -18,9 +18,28 @@ window.StepwisePro = (function () {
     }
     const max = Math.max(...hp.rows.map(r => r.hours));
     $("hoursIntro").textContent = `Your ${hp.total} hours this week, split where they're worth the most right now:`;
-    $("hoursList").innerHTML = hp.rows.map(r =>
-      `<li><span class="c">${esc(r.course)}</span><span class="hb"><i style="width:${Math.max(4, Math.round((r.hours / max) * 100))}%"></i></span>` +
-      `<span class="h">${r.hours} h</span><span class="why">${esc(r.why)}</span></li>`).join("");
+    const TS = window.STEPWISE_TUTOR_SUBJECTS;
+    $("hoursList").innerHTML = hp.rows.map(r => {
+      const id = TS && TS.fromCourse(r.course), live = !!(id && TS.byId[id] && TS.byId[id].live);
+      return `<li><span class="c">${esc(r.course)}</span><span class="hb"><i style="width:${Math.max(4, Math.round((r.hours / max) * 100))}%"></i></span>` +
+        `<span class="h">${r.hours} h</span><span class="why">${esc(r.why)}</span>` +
+        (live ? `<span class="wk"><span data-wk="${id}"></span><a href="tutor.html?subject=${id}&start=practice">Start session</a></span>` : "") + `</li>`;
+    }).join("");
+    fillWeek();
+  }
+  // This week in Ask the Actuary, beside each subject's hours.
+  async function fillWeek() {
+    const spots = [...document.querySelectorAll("#hoursList [data-wk]")];
+    if (!spots.length || !ctx || !ctx.api || !ctx.api.practice) return;
+    let rows = [];
+    try { rows = await ctx.api.practice(); } catch (e) { return; }
+    const weekAgo = Date.now() - 7 * 864e5;
+    for (const el of spots) {
+      const wk = rows.filter(r => r.subject === el.dataset.wk && new Date(r.created_at).getTime() >= weekAgo);
+      const m = wk.reduce((a, r) => a + (Number(r.marks) || 0), 0), o = wk.reduce((a, r) => a + (Number(r.out_of) || 0), 0);
+      el.textContent = wk.length ? `This week in Ask the Actuary: ${wk.length} question${wk.length === 1 ? "" : "s"}, ${m}/${o} marks` : "Not practised in Ask the Actuary this week";
+      el.className = wk.length ? "" : "muted";
+    }
   }
 
   /* ---------- compare a change ---------- */

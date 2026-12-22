@@ -48,11 +48,13 @@
     $("used").textContent = `${pct}% of this month's tutor allowance used`;
   }
   // Subject list: the student's own subjects (from their latest planner run) first.
+  const practiceAsk = (id, topic) => `Give me an HSC-style practice question in ${label(id)} on ${topic || "the topic most worth my time for my target marks"}.`;
   async function fillSubjects() {
-    let mine = [];
+    let mine = [], last = null, practice = [];
     try {
-      const h = await api.history();
-      const last = h && h[h.length - 1];
+      const [h, p] = await Promise.all([api.history(), api.practice ? api.practice() : []]);
+      last = h && h[h.length - 1];
+      practice = p || [];
       mine = [...new Set(((last && last.inputs && last.inputs.subjects) || []).map(x => TS.fromCourse(x.course)).filter(Boolean))];
     } catch (e) { /* no history yet */ }
     const tag = s => (s.live ? "" : " (opening soon)");
@@ -62,14 +64,71 @@
     const groups = [...new Set(TS.SUBJECTS.map(s => s.group))];
     html += groups.map(g => `<optgroup label="${R.esc(g)}">${TS.SUBJECTS.filter(s => s.group === g && !mine.includes(s.id)).map(opt).join("")}</optgroup>`).join("");
     $("subjPick").innerHTML = html;
-    const want = new URLSearchParams(location.search).get("subject");
-    setSubject(want && TS.byId[want] && TS.byId[want].live ? want : mine[0] || state.subject, false);
-    if (new URLSearchParams(location.search).get("start") === "practice" && !startedFromLink) {
+    const plan = renderFocus(last, practice);
+    const params = new URLSearchParams(location.search);
+    const want = params.get("subject");
+    // Open on the subject the plan puts first, unless a link asked for another.
+    setSubject(want && TS.byId[want] && TS.byId[want].live ? want : plan[0] || mine[0] || state.subject, false);
+    if (params.get("start") === "practice" && !startedFromLink) {
+      // One tap from the planner: start the session straight away, then tidy the address so a reload doesn't repeat it.
       startedFromLink = true;
-      $("text").value = `Give me an HSC-style practice question in ${label(state.subject)} on the topic most worth my time for my target marks.`;
-      autosize(); $("text").focus();
+      try { history.replaceState(null, "", location.pathname); } catch (e) { /* older browsers */ }
+      const card = focusData.find(f => f.id === state.subject);
+      send(practiceAsk(state.subject, card && card.weak && card.weak.topic));
     }
   }
+
+  /* ---------- this week's plan, from the planner ---------- */
+  let focusData = [];
+  // Practice in one subject: weakest topic (last 60 days) and this week's totals.
+  function practiceSummary(practice, id) {
+    const rows = practice.filter(r => r.subject === id);
+    const weekAgo = Date.now() - 7 * 864e5;
+    const week = rows.filter(r => new Date(r.created_at).getTime() >= weekAgo);
+    const by = {};
+    for (const r of rows) { const t = by[r.topic] || (by[r.topic] = { topic: r.topic, marks: 0, outOf: 0 }); t.marks += Number(r.marks) || 0; t.outOf += Number(r.out_of) || 0; }
+    const weak = Object.values(by).filter(t => t.outOf > 0).sort((a, b) => a.marks / a.outOf - b.marks / b.outOf)[0] || null;
+    return {
+      weak: weak && weak.marks / weak.outOf < 0.85 ? { topic: weak.topic, pct: Math.round((weak.marks / weak.outOf) * 100) } : null,
+      week: { questions: week.length, marks: week.reduce((a, r) => a + (Number(r.marks) || 0), 0), outOf: week.reduce((a, r) => a + (Number(r.out_of) || 0), 0) },
+    };
+  }
+  function renderFocus(last, practice) {
+    const box = $("focus");
+    focusData = [];
+    const rows = last && last.focus && Array.isArray(last.focus.rows) ? last.focus.rows : [];
+    const when = last ? new Date(last.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" }) : "";
+    if (!rows.length) {
+      box.innerHTML = `<h2>This week's plan</h2><p>${last ? "Run your plan again to get this week's hour split, and it will appear here as sessions you can start." : "Run your plan first, and Ask the Actuary will turn it into this week's sessions."}</p>` +
+        `<p><a class="btn line small" href="atar-actuary.html">${last ? "Update your plan" : "Run your plan"}</a></p>`;
+      box.hidden = false; $("emptyHead").textContent = "Or ask about anything";
+      return [];
+    }
+    focusData = rows.slice(0, 4).map(r => {
+      const id = TS.fromCourse(r.course);
+      const live = !!(id && TS.byId[id] && TS.byId[id].live);
+      return { ...r, id: live ? id : null, ...(live ? practiceSummary(practice, id) : { weak: null, week: null }) };
+    });
+    const chance = typeof last.p === "number" || last.p ? ` Chance of ${Number(last.goal).toFixed(2)}: ${Math.round(Number(last.p) * 100)}%.` : "";
+    box.innerHTML = `<h2>This week's plan</h2><p class="sub">From your plan on ${R.esc(when)}.${chance} Start where your hours count most. <a href="atar-actuary.html">Update your plan</a></p>` +
+      `<ol class="focus-list">${focusData.map((f, i) => {
+        const wk = !f.week ? "" : f.week.questions ? `This week: ${f.week.questions} question${f.week.questions === 1 ? "" : "s"}, ${f.week.marks}/${f.week.outOf} marks` : "Not started this week";
+        const weak = f.weak ? `Weakest so far: ${R.esc(f.weak.topic)} (${f.weak.pct}%)` : "";
+        const btn = f.id ? `<button class="btn ${i === 0 ? "go" : "line"} small" type="button" data-focus="${f.id}">Start ${R.esc(label(f.id))} session</button>` : `<span class="small muted">Not in Ask the Actuary yet</span>`;
+        return `<li><div class="fh"><b>${R.esc(f.course)}</b><span class="h">${f.hours} h</span></div><p class="why">${R.esc(f.why || "")}</p>` +
+          `${weak || wk ? `<p class="meta">${[weak, wk].filter(Boolean).join(" · ")}</p>` : ""}${btn}</li>`;
+      }).join("")}</ol>`;
+    box.hidden = false; $("emptyHead").textContent = "Or ask about anything";
+    if (!state.conv) $("thread").scrollTop = 0; // show the plan from its first card
+    return focusData.filter(f => f.id).map(f => f.id);
+  }
+  $("focus").addEventListener("click", e => {
+    const b = e.target.closest("[data-focus]");
+    if (!b || state.sending) return;
+    const card = focusData.find(f => f.id === b.dataset.focus);
+    setSubject(b.dataset.focus, false);
+    send(practiceAsk(b.dataset.focus, card && card.weak && card.weak.topic));
+  });
   function setSubject(s, locked) {
     state.subject = s;
     $("subjPick").value = s;
@@ -84,7 +143,15 @@
     setSubject(subject || state.subject, false);
     loadChats();
     closeSide();
+    refreshFocus();
     $("text").focus();
+  }
+  // Practice done since the page opened changes this week's totals, so redraw the plan cards.
+  async function refreshFocus() {
+    try {
+      const [h, p] = await Promise.all([api.history(), api.practice ? api.practice() : []]);
+      if (!state.conv) renderFocus(h && h[h.length - 1], p || []);
+    } catch (e) { /* keep what is shown */ }
   }
   async function openChat(id) {
     const c = state.chats.find(x => x.id === id);

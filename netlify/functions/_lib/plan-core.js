@@ -22,7 +22,8 @@ const num = (v, lo, hi) => {
 // Accept only what the engine needs, within sensible bounds.
 function sanitize(body) {
   if (!body || !Array.isArray(body.subjects)) return null;
-  const subjects = body.subjects.slice(0, 14).filter(s => s && COURSES.has(s.course)).map(s => ({
+  const seen = new Set(); // the same course twice would be counted twice
+  const subjects = body.subjects.slice(0, 14).filter(s => s && COURSES.has(s.course) && !seen.has(s.course) && seen.add(s.course)).map(s => ({
     course: s.course,
     raw: num(s.raw, 0, 100),
     avg: num(s.avg, 0, 100),
@@ -90,13 +91,15 @@ async function handlePlan({ token, body, guestKey }, deps) {
   }
 
   const result = A.plan(input);
+  const b = { ...result.base };
+  const out = shape(result, pro, input.hours, input);
   await deps.insertRun(user.id);
   if (pro) {
-    const b = result.base;
     const { hours, ...inputs } = input;
-    await deps.insertHistory(user.id, { goal: input.goal, p: b.p, median: b.median, lo: b.lo, hi: b.hi, inputs });
+    // This week's hour split, kept so Ask the Actuary can show the same plan the student saw.
+    const focus = { hours, rows: ((out.hourPlan && out.hourPlan.rows) || []).map(r => ({ course: r.course, hours: r.hours, why: r.why })) };
+    await deps.insertHistory(user.id, { goal: input.goal, p: b.p, median: b.median, lo: b.lo, hi: b.hi, inputs, focus });
   }
-  const out = shape(result, pro, input.hours, input);
   out.usage = pro ? { plan: "pro" } : { plan: "free", used: used + 1, limit: FREE_RUNS_PER_MONTH };
   return { status: 200, body: out };
 }

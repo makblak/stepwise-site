@@ -210,6 +210,8 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   evs = await collect(await T.handleTutor({ token: "good", body: { subject: "chemistry", text: "..." } }, d));
   ok("normal reply: no refusal text, turn saved", !text(evs).includes(T.REFUSAL_REPLY) && d.st.saved.length === 1);
 
+  const focusText = T.contextText({ goal: 95, top: ["Chemistry"], focus: { hours: 10, rows: [{ course: "Economics", hours: 6, why: "Most ATAR gained per hour right now." }, { course: "Physics", hours: 4, why: "Still worth hours." }] } });
+  ok("context uses the planner's hour split when saved, so priorities match the screen", /Economics 6 h \(Most ATAR gained per hour right now\)/.test(focusText) && /10 hours in total/.test(focusText) && !/count most right now: Chemistry/.test(focusText));
   ok("no context: says so", /No ATAR Actuary results/.test(T.contextText(null)));
 
   console.log(fails ? `\n${fails} check(s) failed` : "\nAll checks passed");

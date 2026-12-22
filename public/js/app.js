@@ -113,8 +113,29 @@
     G.render(r);
     $("flags").hidden = !flags.length; $("flags").textContent = flags.join(" ");
     if (r.hourPlan) P.renderHours(r.hourPlan);
+    renderNextStep(r, isExample);
     $("shareRow").hidden = isExample;
     $("reportBtn").hidden = isExample || !state.pro;
+  }
+
+  // The one thing to do next, linked straight into Ask the Actuary.
+  function renderNextStep(r, isExample) {
+    const box = $("nextStep");
+    const first = r.hourPlan && r.hourPlan.rows && r.hourPlan.rows[0];
+    const top = r.top && r.top[0];
+    const course = first ? first.course : top ? top.course : null;
+    if (isExample || !course || !r.base || !r.base.eligible) { box.hidden = true; box.innerHTML = ""; return; }
+    const TS = window.STEPWISE_TUTOR_SUBJECTS, id = TS && TS.fromCourse(course), live = !!(id && TS.byId[id] && TS.byId[id].live);
+    const name = esc(course);
+    const what = first
+      ? `<b>${name}</b>: ${first.hours} h this week. ${esc(first.why)}`
+      : `<b>${name}</b> is where your next marks count most.`;
+    const label = live ? esc(TS.byId[id].label) : name;
+    const go = live
+      ? `<a class="btn go small" href="tutor.html?subject=${id}&start=practice">${state.pro ? `Start your ${label} session` : `Practise ${label} with Ask the Actuary`}</a>${state.pro ? "" : ' <span class="small muted">Pro</span>'}`
+      : `<a class="btn line small" href="#hoursSec">See your hours</a>`;
+    box.innerHTML = `<span class="k">Your next step</span><p>${what}</p><div>${go}</div>`;
+    box.hidden = false;
   }
 
   // Years as short ranges: [2021,2022,2023,2025] -> "2021–23, 2025"
