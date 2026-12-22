@@ -119,6 +119,7 @@
           `${weak || wk ? `<p class="meta">${[weak, wk].filter(Boolean).join(" · ")}</p>` : ""}${btn}</li>`;
       }).join("")}</ol>`;
     box.hidden = false; $("emptyHead").textContent = "Or ask about anything";
+    if (!state.conv) $("thread").scrollTop = 0; // show the plan from its first card
     return focusData.filter(f => f.id).map(f => f.id);
   }
   $("focus").addEventListener("click", e => {
