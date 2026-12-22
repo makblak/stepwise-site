@@ -127,7 +127,7 @@ figure.dist figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 6p
 
 /* inputs */
 .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
-label.f { display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700; }
+label.f, div.f { display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700; }
 input, select, textarea { font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 9px 10px; min-width: 0; }
 input:focus, select:focus, textarea:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 28%, transparent); }
 .scroll { position: relative; overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--tint); }
