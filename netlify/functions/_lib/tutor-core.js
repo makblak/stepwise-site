@@ -155,7 +155,10 @@ function contextText(ctx) {
     const rows = ctx.targets.now.map((n, i) => `${n.course}: about ${n.hsc} now, needs ${even.rows[i].hsc}${n.outOf === 50 ? " (out of 50)" : ""}`);
     lines.push(`HSC marks needed for an even chance of the goal: ${rows.join("; ")}.`);
   }
-  if (ctx.top && ctx.top.length) lines.push(`Where the planner says study hours count most right now: ${ctx.top.join(", ")}.`);
+  if (ctx.focus && ctx.focus.rows && ctx.focus.rows.length) {
+    // The same hour split the student sees in the planner and on this page, so priorities match.
+    lines.push(`This week's study plan from the planner (the student sees it too), ${ctx.focus.hours || ctx.focus.rows.reduce((a, r) => a + r.hours, 0)} hours in total: ${ctx.focus.rows.map(r => `${r.course} ${r.hours} h (${String(r.why || "").replace(/\.$/, "")})`).join("; ")}. When the student starts a session from this plan, start straight away with a question on their weakest topic in that subject, and keep later questions on the topics most likely to lift their mark.`);
+  } else if (ctx.top && ctx.top.length) lines.push(`Where the planner says study hours count most right now: ${ctx.top.join(", ")}.`);
   // Practice so far in this subject, weakest topics first.
   if (ctx.papers && ctx.papers.length) {
     // From the practice tracker: what the student has logged in this subject, newest first.
