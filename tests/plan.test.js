@@ -12,7 +12,7 @@ function fakeDeps({ plan = "free", used = 0, guest = 0 } = {}) {
     isPro: p => p && p.plan === "pro",
     countRunsSince: async () => state.runs,
     insertRun: async () => { state.runs++; },
-    insertHistory: async () => { state.history++; },
+    insertHistory: async (id, row) => { state.history++; state.lastRow = row; },
     countGuestRunsSince: async () => state.guest,
     insertGuestRun: async () => { state.guest++; },
   };
@@ -50,6 +50,7 @@ const body = {
   ok("empty subjects gets 400", r.status === 400);
 
   ok("unknown course is dropped", sanitize(body).subjects.length === 5);
+  ok("a course entered twice counts once", sanitize({ ...body, subjects: [...body.subjects, { course: "Physics", raw: 99 }] }).subjects.filter(x => x.course === "Physics").length === 1);
   ok("goal is clamped", sanitize({ ...body, goal: 120 }).goal === 99.95);
   ok("'Not sure' cohort strength is accepted", sanitize({ ...body, subjects: [{ course: "Chemistry", raw: 80, strength: "unsure" }] }).subjects[0].strength === "unsure");
 
@@ -72,6 +73,9 @@ const body = {
   ok("pro is never limited", r.status === 200);
   ok("pro sees three changes and combined", r.body.top.length === 3 && typeof r.body.combined.p === "number");
   ok("pro run saved to history", d.state.history === 1);
+  const fr = d.state.lastRow.focus;
+  ok("history keeps this week's hour split for Ask the Actuary", fr && fr.hours === 10 && fr.rows.length > 0 && fr.rows.every(x => x.course && x.hours > 0 && x.why) && fr.rows.reduce((a, x) => a + x.hours, 0) === 10);
+  ok("saved split matches what the student sees", JSON.stringify(fr.rows.map(x => [x.course, x.hours])) === JSON.stringify(r.body.hourPlan.rows.map(x => [x.course, x.hours])));
 
   console.log(fails ? `\n${fails} check(s) failed` : "\nAll checks passed");
   process.exit(fails ? 1 : 0);

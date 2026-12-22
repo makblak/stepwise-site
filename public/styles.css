@@ -730,3 +730,20 @@ table.compare .th-sub { display: block; font-size: 0.75rem; font-weight: 600; co
 .compare-wrap:has(table.compare) { overflow-x: auto; }
 /* Bigger tap area for small footer and side links, with no change to layout. */
 footer.foot a, .site-foot a, .strat-buy a.small { padding-block: 3px; }
+/* Ask the Actuary: this week's plan on the start screen */
+.thread .empty .focus { display: grid; gap: 8px; margin-bottom: 18px; color: var(--ink); }
+.thread .empty .focus h2 { font-size: 1.5rem; }
+.thread .empty .focus .sub { color: var(--muted); font-size: 0.92rem; }
+.focus-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.focus-list li { border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; justify-items: start; }
+.focus-list .fh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; }
+.focus-list .fh .h { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.focus-list .why { color: var(--muted); font-size: 0.88rem; margin: 0; }
+.focus-list .meta { font-size: 0.85rem; margin: 0; }
+.thread .empty h2#emptyHead { font-size: 1.15rem; }
+/* Planner: the next step under the headline result */
+.nextstep { margin-top: 14px; border: 1px solid var(--rule); border-left: 4px solid var(--blue); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; justify-items: start; max-width: 60ch; }
+.nextstep .k { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.nextstep p { margin: 0; }
+ol.hours .wk { grid-column: 1 / -1; font-size: 0.85rem; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.acct .textbtn { white-space: nowrap; }

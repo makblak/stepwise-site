@@ -60,7 +60,7 @@ const deps = {
   async getContext(uid, subject) {
     const since = new Date(Date.now() - 60 * 864e5).toISOString();
     const [{ data: h }, { data: tasks }, { data: practice }, { data: papers }] = await Promise.all([
-      db().from("plan_history").select("goal, p, median, inputs").eq("user_id", uid).order("created_at", { ascending: false }).limit(1),
+      db().from("plan_history").select("goal, p, median, inputs, focus").eq("user_id", uid).order("created_at", { ascending: false }).limit(1),
       db().from("assessments").select("course, title, task_date, mark, class_avg").eq("user_id", uid).order("task_date", { ascending: false }).limit(6),
       db().from("practice_results").select("topic, marks, out_of").eq("user_id", uid).eq("subject", subject).gte("created_at", since).limit(500),
       db().from("practice_log").select("title, done_on, marks, out_of, lost_concept, lost_working, lost_careless, lost_time, topics").eq("user_id", uid).eq("subject", subject).order("done_on", { ascending: false }).limit(5),
@@ -89,6 +89,7 @@ const deps = {
       p: last ? Number(last.p) : undefined, median: last && Number(last.median),
       subjects: last && last.inputs && (last.inputs.subjects || []).map(s => s.course), tasks: tasks || [],
       targets, top, practice: prac, papers: papers || [],
+      focus: last && last.focus && Array.isArray(last.focus.rows) && last.focus.rows.length ? last.focus : null,
     };
   },
   async saveTurn({ uid, convId, subject, user, assistant, usage, usd, flagged, results }) {

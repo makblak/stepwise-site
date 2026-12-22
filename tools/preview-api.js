@@ -8,7 +8,9 @@ window.STEPWISE_PREVIEW = true;
   const history = [ // made-up example points so the Pro chart has something to show
     { created_at: day(42), goal: 95, p: 0.27, median: 93.1, lo: 89.4, hi: 96.2 },
     { created_at: day(28), goal: 95, p: 0.33, median: 93.7, lo: 90.0, hi: 96.4 },
-    { created_at: day(13), goal: 95, p: 0.38, median: 94.2, lo: 90.4, hi: 96.6 },
+    { created_at: day(13), goal: 95, p: 0.38, median: 94.2, lo: 90.4, hi: 96.6,
+      inputs: { yearLevel: 12, subjects: [{ course: "English Advanced" }, { course: "Mathematics Advanced" }, { course: "Mathematics Extension 1" }, { course: "Chemistry" }, { course: "Physics" }] },
+      focus: { hours: 10, rows: [{ course: "Chemistry", hours: 4, why: "Most ATAR gained per hour right now." }, { course: "Mathematics Extension 1", hours: 4, why: "Still worth hours after the bigger gains slow down." }, { course: "English Advanced", hours: 2, why: "Still worth hours after the bigger gains slow down." }] } },
   ];
   const listeners = [];
   const user = () => (mode === "out" ? null : { email: mode === "pro" ? "parent@example.com" : "student@example.com" });

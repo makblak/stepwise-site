@@ -198,6 +198,8 @@ const text = evs => evs.filter(e => e.t === "d").map(e => e.v).join("");
   const ctxText = T.contextText({ goal: 95, targets: { eligible: true, now: [{ course: "Chemistry", hsc: 84, outOf: 100 }], levels: [{ reachable: true, rows: [{ hsc: 89 }] }] }, top: ["Chemistry"], practice: [{ topic: "Kc", marks: 3, outOf: 7 }] });
   ok("context gives the tutor target marks, priorities and weak topics", /Chemistry: about 84 now, needs 89/.test(ctxText) && /count most right now: Chemistry/.test(ctxText) && /Kc 3\/7/.test(ctxText));
 
+  const focusText = T.contextText({ goal: 95, top: ["Chemistry"], focus: { hours: 10, rows: [{ course: "Economics", hours: 6, why: "Most ATAR gained per hour right now." }, { course: "Physics", hours: 4, why: "Still worth hours." }] } });
+  ok("context uses the planner's hour split when saved, so priorities match the screen", /Economics 6 h \(Most ATAR gained per hour right now\)/.test(focusText) && /10 hours in total/.test(focusText) && !/count most right now: Chemistry/.test(focusText));
   ok("no context: says so", /No ATAR Actuary results/.test(T.contextText(null)));
 
   console.log(fails ? `\n${fails} check(s) failed` : "\nAll checks passed");

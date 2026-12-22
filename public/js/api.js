@@ -78,7 +78,7 @@ window.StepwiseAPI = (function () {
     },
     async history() {
       if (!sb) return [];
-      const { data } = await sb.from("plan_history").select("created_at, goal, p, median, lo, hi, inputs").order("created_at").limit(200);
+      const { data } = await sb.from("plan_history").select("created_at, goal, p, median, lo, hi, inputs, focus").order("created_at").limit(200);
       return data || [];
     },
     // Ask the Actuary: chats and messages are read straight from the database (own rows only).
