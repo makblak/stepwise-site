@@ -747,3 +747,12 @@ footer.foot a, .site-foot a, .strat-buy a.small { padding-block: 3px; }
 .nextstep p { margin: 0; }
 ol.hours .wk { grid-column: 1 / -1; font-size: 0.85rem; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .acct .textbtn { white-space: nowrap; }
+/* Explainer pages */
+.learn .learn-cta { border: 1px solid var(--rule); border-left: 4px solid var(--blue); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; margin-top: 8px; }
+.learn .learn-cta p { margin: 0; }
+.learn .compare-wrap { overflow-x: auto; max-width: 100%; }
+table.learn-table { border-collapse: collapse; width: 100%; font-size: 0.88rem; min-width: 560px; }
+table.learn-table th, table.learn-table td { padding: 8px 8px; border-bottom: 1px solid var(--rule); text-align: right; font-variant-numeric: tabular-nums; }
+table.learn-table th:first-child, table.learn-table td:first-child { text-align: left; }
+table.learn-table th { font-size: 0.78rem; vertical-align: bottom; }
+.learn .prose { max-width: 80ch; }
